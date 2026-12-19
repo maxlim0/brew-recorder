@@ -3,3 +3,6 @@ __pycache__/
 *.log
 CLAUDE.local.md
 .DS_Store
+
+# vendor firmware backup (BOOKOO binaries, not ours to publish)
+firmware/

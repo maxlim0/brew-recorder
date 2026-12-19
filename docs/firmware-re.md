@@ -2,7 +2,7 @@
 
 Справочник по результатам **статического** анализа прошивки весов BOOKOO Themis
 Ultra. Анализировались только скачанные образы из
-[`bookoo-firmware-backup`](../../bookoo-firmware-backup) — к весам по BLE не
+[`firmware/`](../firmware) (local only, git-ignored) — к весам по BLE не
 подключались, на устройство ничего не писали, прошивку не исполняли. Эталон
 основного образа — **Themis Ultra V4.0.5** (`v4.0.5.1215-748ce9d`), сравнения — с
 V4.0.1 INTERNAL … V4.0.4 и с Themis Mini.
@@ -457,7 +457,7 @@ SoftDevice/радио). DK-стенд для BLE+RTT — **реально**, н�
 
 ## Приложение. Хэши образов (из бэкапа)
 
-Сверять с [`bookoo-firmware-backup/README.md`](../../bookoo-firmware-backup/README.md).
+Сверять с [`firmware/README.md`](../firmware/README.md).
 Эталон анализа: `application.bin` V4.0.5
 `6f1c85b0657555eea6841acfc5112d5b66a0114d6c30ce8cbf7a16979b72a853` (sha256),
 `fw_version=405`, `sd_req=0x0101` (S132 7.2.0), база 0x26000.

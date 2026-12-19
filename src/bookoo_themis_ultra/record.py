@@ -14,7 +14,8 @@ One JSON object per line (JSONL):
 `t` is seconds since recording start (host clock), so it keeps running even when
 the scale timer is stopped or reset. Stop with Ctrl+C (or SIGTERM) at any moment,
 also while scanning or reconnecting; a second Ctrl+C exits without waiting for
-the BLE disconnect.
+the BLE disconnect. After the stop the brew viewer (`bookoo plot`) opens on this
+recording; `--no-plot` turns that off.
 
 On firmware V4.0.1+ a keep-awake command is sent every minute, so the scale does
 not power off in the middle of a long session.
@@ -98,7 +99,8 @@ async def keep_awake(c: BleakClient, rec: Recorder) -> None:
         await asyncio.sleep(KEEP_AWAKE_EVERY)
 
 
-async def record(label: str, out_dir: Path, target: str | None, autooff: int) -> None:
+async def record(label: str, out_dir: Path, target: str | None, autooff: int,
+                 show_plot: bool = True) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     safe = "".join(c if c.isalnum() or c in "-_" else "-" for c in label) or "session"
@@ -133,6 +135,12 @@ async def record(label: str, out_dir: Path, target: str | None, autooff: int) ->
 
     rec.f.close()
     print(f"\nSaved {path}")
+    if show_plot:  # open the brew viewer on this recording
+        from .plot import plot
+        try:
+            plot(path, None, open_browser=True)
+        except (SystemExit, Exception) as e:  # never lose the recording over a chart
+            print(f"plot skipped: {e}")
 
 
 STOP_TIMEOUT = 5  # seconds

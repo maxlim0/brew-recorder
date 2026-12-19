@@ -13,7 +13,8 @@ uv sync
 uv run bookoo scan     # find the scale
 uv run bookoo watch    # live weight / flow / timer
 uv run bookoo probe    # dump GATT table + raw packets (debugging)
-uv run bookoo record v60   # record a brew to recordings/*.jsonl (Ctrl+C to stop)
+uv run bookoo record v60   # record a brew to recordings/*.jsonl (Ctrl+C to stop, then the viewer opens)
+uv run bookoo plot     # brew viewer: weight + flow + labelled events, all recordings, offline HTML
 uv run bookoo info     # firmware version and serial
 ```
 
@@ -54,7 +55,7 @@ BOOKOO's OTA server only lists recent builds, and V3.x is already gone. To keep 
 copy of every build the server still offers (verified against the server's sha256):
 
 ```sh
-python3 tools/fetch_firmware.py ~/bookoo-firmware-backup
+python3 tools/fetch_firmware.py firmware   # firmware/ is git-ignored
 ```
 
 Server addresses and API: [docs/firmware.md](docs/firmware.md).

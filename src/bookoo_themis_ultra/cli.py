@@ -4,6 +4,7 @@
   bookoo probe [name]    dump GATT table and raw notifications (debugging)
   bookoo watch [name]    live weight / flow / timer
   bookoo record [label]  record a brewing session to recordings/*.jsonl
+  bookoo plot [file]     brew viewer: weight and flow of every recording (HTML, opens in the browser)
   bookoo info            firmware version and serial
   bookoo tare            tare
   bookoo timer start|stop|reset|tare-start
@@ -207,11 +208,16 @@ def main() -> None:
         x.add_argument("target", nargs="?", help="address or part of the name (default: first BOOKOO)")
         x.add_argument("-s", "--seconds", type=float, default=60.0)
     target_help = "address or part of the name (default: first BOOKOO)"
+    pl = sub.add_parser("plot", help="brew viewer: weight, flow, labelled events of every recording (HTML)")
+    pl.add_argument("file", nargs="?", help="recording .jsonl (default: the newest in recordings/)")
+    pl.add_argument("-o", "--out", help="output .html (default: a temp folder)")
+    pl.add_argument("--no-open", action="store_true", help="do not open the browser")
     r = sub.add_parser("record", help="record a brewing session (JSONL)")
     r.add_argument("label", nargs="?", default="session", help="e.g. v60, espresso, dzhezva")
     r.add_argument("-o", "--out", default="recordings", help="output directory")
     r.add_argument("--autooff", type=_range(5, 30), default=30, help="auto-off minutes during recording")
     r.add_argument("--target", help=target_help)
+    r.add_argument("--no-plot", action="store_true", help="do not open the brew viewer after the stop")
     cmds = {
         "info": ("firmware version and serial", None),
         "tare": ("tare", None),
@@ -254,7 +260,11 @@ def main() -> None:
         elif a.cmd == "record":
             from pathlib import Path
             from .record import record
-            asyncio.run(record(a.label, Path(a.out), a.target, a.autooff))
+            asyncio.run(record(a.label, Path(a.out), a.target, a.autooff, show_plot=not a.no_plot))
+        elif a.cmd == "plot":
+            from pathlib import Path
+            from .plot import plot
+            plot(Path(a.file) if a.file else None, Path(a.out) if a.out else None, not a.no_open)
         elif a.cmd == "info":
             asyncio.run(send(a.target, [p.command(p.CMD_FIRMWARE_VERSION)], wait_reply=True))
         else:
