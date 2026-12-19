@@ -1,0 +1,22 @@
+# bookoo-themis-ultra
+
+Python client for the BOOKOO Themis Ultra coffee scale over BLE (bleak). uv project, `src/` layout, Python 3.12.
+
+## Run
+- macOS: `uv run bookoo <command>` (`scan`, `watch`, `info`, `record <label>`, `mode`, `powder`, ...). See README.md.
+- Docker works only on Linux (BlueZ over D-Bus).
+- The scale accepts one BLE connection: the phone app must be disconnected.
+
+## Where things are
+- `src/bookoo_themis_ultra/protocol.py`: packet building and parsing. `cli.py`: commands. `record.py`: brew recorder (JSONL, format in its docstring).
+- `docs/protocol-notes.md`: what was verified on hardware (V3.1.0 and V4.0.5), including undocumented packets.
+- `docs/firmware.md`: OTA server and firmware backup. `docs/firmware-re.md`: static analysis of the firmware, command table, risks.
+- `tools/`: firmware fetch and DFU extraction; `tools/fw-re/`: reverse-engineering helpers.
+- Official protocol: https://github.com/BooKooCode/OpenSource/blob/main/bookoo_ultra_scale/protocols.md
+- `recordings/` is gitignored (raw brew data is personal).
+
+## Rules
+- Never send to the scale without an explicit request: `0x09` calibrate, `0x15` shutdown, `0x20`-`0x22` factory parameters / serial number. Never flash firmware.
+- Commands are written with response to FF12; replies come on FF12 and FF11 (powder `0x0F` arrives on FF11).
+- Mark protocol findings in docs as verified on hardware or inferred, with the firmware version.
+- Firmware images are untrusted downloads: static analysis only, never execute them.
