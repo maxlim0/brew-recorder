@@ -13,7 +13,7 @@ Python client for the BOOKOO Themis Ultra coffee scale over BLE (bleak). uv proj
 - `docs/firmware.md`: OTA server and firmware backup. `docs/firmware-re.md`: static analysis of the firmware, command table, risks.
 - `tools/`: firmware fetch and DFU extraction; `tools/fw-re/`: reverse-engineering helpers.
 - Official protocol: https://github.com/BooKooCode/OpenSource/blob/main/bookoo_ultra_scale/protocols.md
-- `recordings/<lot>/<method>/` is the raw brew archive (lot = folder name in the owner's coffee notes; methods `espresso`, `v60`, `dzezva`, `mokka`). Record with `-o "recordings/<lot>/<method>"`. Gitignored for now; decide before publishing (files contain the scale serial number).
+- `recordings/<lot>/<method>/` is the raw brew archive (lot = folder name in the owner's coffee notes; methods `espresso`, `v60`, `dzezva`, `mokka`). Record with `-o "recordings/<lot>/<method>"`. Tracked in git: commit new recordings after each brew. Files contain the scale serial number (`fw` line).
 
 ## Rules
 - Never send to the scale without an explicit request: `0x09` calibrate, `0x15` shutdown, `0x20`-`0x22` factory parameters / serial number. Never flash firmware.
