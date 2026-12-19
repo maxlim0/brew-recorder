@@ -12,7 +12,9 @@ One JSON object per line (JSONL):
   {"type": "conn", "t": ..., "state": "connected" | "disconnected"}
 
 `t` is seconds since recording start (host clock), so it keeps running even when
-the scale timer is stopped or reset. Stop with Ctrl+C (or SIGTERM).
+the scale timer is stopped or reset. Stop with Ctrl+C (or SIGTERM) at any moment,
+also while scanning or reconnecting; a second Ctrl+C exits without waiting for
+the BLE disconnect.
 
 On firmware V4.0.1+ a keep-awake command is sent every minute, so the scale does
 not power off in the middle of a long session.
@@ -21,6 +23,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import signal
 import sys
 import time
@@ -106,12 +109,38 @@ async def record(label: str, out_dir: Path, target: str | None, autooff: int) ->
 
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
+
+    def on_signal() -> None:
+        if stop.is_set():  # second Ctrl+C: give up on a clean BLE disconnect
+            rec.f.close()
+            print(f"\nforced stop, saved {path}")
+            os._exit(130)
+        stop.set()
+
     for sig in (signal.SIGINT, signal.SIGTERM):
-        loop.add_signal_handler(sig, stop.set)
+        loop.add_signal_handler(sig, on_signal)
     if sys.stdin.isatty():
         loop.add_reader(sys.stdin, lambda: rec.mark(sys.stdin.readline().strip()))
 
-    while not stop.is_set():
+    # Scanning, connecting and reconnect pauses do not watch `stop` themselves,
+    # so the whole session runs as one task that is cancelled on stop.
+    session = asyncio.create_task(sessions(rec, target, autooff))
+    stopper = asyncio.create_task(stop.wait())
+    await asyncio.wait([session, stopper], return_when=asyncio.FIRST_COMPLETED)
+    session.cancel()
+    # Let BleakClient disconnect cleanly, but never hang on it.
+    await asyncio.wait([session], timeout=STOP_TIMEOUT)
+
+    rec.f.close()
+    print(f"\nSaved {path}")
+
+
+STOP_TIMEOUT = 5  # seconds
+
+
+async def sessions(rec: Recorder, target: str | None, autooff: int) -> None:
+    """Find the scale, record until it disconnects, repeat. Runs until cancelled."""
+    while True:
         dev = await find(target)
         if not dev:
             print("scale not found, retrying...")
@@ -125,17 +154,15 @@ async def record(label: str, out_dir: Path, target: str | None, autooff: int) ->
                 await c.start_notify(p.COMMAND_CHAR_UUID, rec.on_packet)
                 for pkt in (p.command(p.CMD_FIRMWARE_VERSION), p.command(p.CMD_AUTO_OFF, 0, autooff)):
                     await c.write_gatt_char(p.COMMAND_CHAR_UUID, pkt, response=True)
-                waiters = [asyncio.create_task(stop.wait()), asyncio.create_task(disconnected.wait())]
                 ka = asyncio.create_task(keep_awake(c, rec))
-                await asyncio.wait([*waiters, ka], return_when=asyncio.FIRST_COMPLETED)
-                for w in (*waiters, ka):
-                    w.cancel()
+                dc = asyncio.create_task(disconnected.wait())
+                try:
+                    await asyncio.wait([ka, dc], return_when=asyncio.FIRST_COMPLETED)
+                finally:
+                    ka.cancel()
+                    dc.cancel()
         except Exception as e:  # BLE hiccups: log and reconnect
             print(f"\nBLE error: {e}")
-        if not stop.is_set():
-            rec.write({"type": "conn", "t": rec.t(), "state": "disconnected"})
-            print("\ndisconnected, reconnecting...")
-            await asyncio.sleep(1)
-
-    rec.f.close()
-    print(f"\nSaved {path}")
+        rec.write({"type": "conn", "t": rec.t(), "state": "disconnected"})
+        print("\ndisconnected, reconnecting...")
+        await asyncio.sleep(1)
