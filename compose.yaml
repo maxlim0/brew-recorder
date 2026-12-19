@@ -1,0 +1,11 @@
+# Linux host with BlueZ running. Usage:
+#   docker compose run --rm bookoo scan
+#   docker compose run --rm bookoo watch
+services:
+  bookoo:
+    build: .
+    network_mode: host
+    volumes:
+      - /var/run/dbus:/var/run/dbus:ro
+    security_opt:
+      - apparmor:unconfined

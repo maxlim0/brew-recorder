@@ -1,0 +1,51 @@
+# Protocol notes (observed on hardware)
+
+Additions to the [official protocol](https://github.com/BooKooCode/OpenSource/blob/main/bookoo_ultra_scale/protocols.md),
+verified on a Themis Ultra (BLE name `BOOKOO_SC_U xxxxxx`) with firmware V3.1.0
+and, after the OTA update, V4.0.5.
+
+- **Write with response.** Commands written to `0xFF12` *without* response are silently
+  ignored. Use ATT Write Request (`response=True` in bleak).
+- **Replies arrive on `0xFF12`.** The firmware-version packet (type `0C`) and other replies
+  are notifications on the command characteristic, not on the weight characteristic
+  `0xFF11`. Subscribe to both.
+- **Firmware packet** (`03 0C`): bytes 3–4 are the version (`0x0136` = V3.1.0); bytes 5–18
+  carry an undocumented ASCII serial such as `SN25…`.
+- **Sign bytes** in the weight packet are ASCII: `0x2B` = `+`, `0x2D` = `-`.
+- **Weight rate:** about 10 packets per second.
+- **Mode switch** (`0C`, V3 format) works; the scale sends no confirmation. Effect checked
+  through the timer: in weight mode tare-and-start does not start the timer; in timing,
+  ratio and auto it does.
+- **Auto-mode event** (type `0D`) was received on V3.1.0 (spec says V3.2.4+), with all
+  data fields zero.
+- **Undocumented commands** sent by the official app on connect: `03 0A 0F 00 00`,
+  `03 0A 23 00 00`, `03 0A 24 00 00`. Purpose unknown.
+- The scale also exposes Nordic buttonless DFU service `0xFE59` (used for OTA).
+
+## Firmware V4.0.5
+
+Checked 2026-12-19 on the same scale after updating V3.1.0 → V4.0.5 from the official app.
+
+- **Firmware packet:** `03 0c 01 95 …` → `0x0195` = V4.0.5. Serial unchanged.
+- **Mode switch, submode format** (`0C <mode> <submode>`) works: `00 00` weight,
+  `01 01` timing manual, `01 02` timing auto, `02 01` ratio manual, `02 02` ratio auto.
+  Timer behaviour is as before: tare-and-start does nothing in weight mode and starts the
+  timer in timing and ratio (manual).
+- **New undocumented mode packet, type `0E`** (on `0xFF12`), sent after every mode switch:
+
+  ```
+  03 0E <mode> <enabled> <timing-sub> <ratio-sub> 00 … <xor>
+  03 0e 01 07 02 01 …   timing, auto; ratio is manual; mask 07 = weight|timing|ratio enabled
+  ```
+
+  `<mode>` uses the same codes as the command, submodes are `01` manual / `02` auto,
+  and each mode keeps its own submode.
+- **Powder packet `0F` arrives on `0xFF11`** (the weight characteristic), not `0xFF12`.
+  Sent after `0D` (set dose) and on switching into ratio mode. Example:
+  `03 0f 2b 00 05 dc …` = +15.00 g. Command `0D` takes grams × 10 (`00 96` = 15.0 g).
+- **Ready control `18`** works in timing-auto: `18 00` → event `03 0d 02 …` (ready),
+  `18 01` → event `03 0d 03 …` (exit ready). Events arrive on `0xFF12`.
+- **Keep-awake `25`** is accepted (no reply). The standby field in the weight packet
+  shows the configured auto-off (15.0 min), not the countdown, so the reset can't be seen.
+- Not tested on purpose: `09` calibrate, `15` shutdown, `0B` auto-stop condition
+  (would change settings the user had picked in the app).

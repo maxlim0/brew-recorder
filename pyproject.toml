@@ -1,0 +1,16 @@
+[project]
+name = "bookoo-themis-ultra"
+version = "0.1.0"
+description = "Python client for the BOOKOO Themis Ultra coffee scale over Bluetooth LE"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+keywords = ["bookoo", "themis", "ultra", "coffee", "scale", "ble", "bluetooth", "bleak"]
+dependencies = ["bleak>=1.0"]
+
+[project.scripts]
+bookoo = "bookoo_themis_ultra.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
