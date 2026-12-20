@@ -39,6 +39,7 @@ Prep (all methods):
 - `scale_moved`: scale lifted or moved (large swings, zero drifts)
 - `prep`: one span for long fiddling that is not worth event-by-event labels; list what happened in `note`
 - `bump`: weight change that is not the brew (touch, spoon, something put down)
+- `add_in`: an ingredient weighed into the cup (sugar, juice, milk); `note` says what
 - `timer_start`: scale timer started (by hand)
 - `scale_off`: scale switched off or connection lost at the end
 
@@ -52,7 +53,7 @@ Espresso:
 - `first_drop`: first reading ≥0.1 g after the last tare; `note` with grind, pre-infusion, extraction, temperature
 - `preinfusion_drip`: dripping during the pre-infusion pause, only when confirmed (the owner saw it, or a flat part separates it from the main flow)
 - `flow_ramp`: slow flow between `first_drop` and the jump to full flow, when it is not known whether it is the pause or the pump building pressure. The owner says nothing should drip during pre-infusion; check this before calling it `preinfusion_drip`
-- `pump_main`: full flow span, from the flow jump to the flow drop; `note` with what the owner saw (spraying = channeling)
+- `pump_main`: full flow span, from the flow jump to the flow drop; `note` with what the owner saw (spraying = channeling). Several spans (machine restarted) get `n` = 1, 2, …; the brew line keeps the metrics of span 1 in `pump_main` and of later spans in `pump_main_2`, …
 - `target`: recipe yield reached (`g`, `s_from_drop`)
 - `pump_stop`: `note` says how: by hand, by extraction time, or the tank ran out of water
 - `drip_tail`: drips after the pump stopped, `g_to` = reading before the cup is lifted
