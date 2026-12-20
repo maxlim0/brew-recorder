@@ -1,6 +1,6 @@
 # Labeling brew recordings
 
-Every recording in `recordings/` gets labels right after the brew. Claude does this as part of
+Every recording in `recordings/` gets labels right after the brew. This is part of
 every brew, without being asked. The aim is a consistent training set: later a small model
 should produce these labels from the raw weight stream by itself.
 
