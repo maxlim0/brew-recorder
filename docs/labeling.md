@@ -58,7 +58,7 @@ Espresso:
 - `pump_stop`: `note` says how: by hand, by extraction time, or the tank ran out of water
 - `drip_tail`: drips after the pump stopped, `g_to` = reading before the cup is lifted
 - `cup_off`: cup lifted; `note` with the yield in the cup and the ratio
-- `catch_cup_on`: after the espresso cup is lifted, a light plastic technical container (a lid) put under the machine to catch the last drips. Espresso only; nothing to do with pour-over drippers (renamed from `drip_cup_on`, which read like a V60 event)
+- `catch_cup_on`: after the espresso cup is lifted, a light plastic technical container (a lid) put under the machine to catch the last drips. The owner uses it after every shot (it is the machine's lid, doubling as a travel cup); label it only when it lands on the scale. Espresso only; nothing to do with pour-over drippers (renamed from `drip_cup_on`, which read like a V60 event)
 
 New events are allowed when nothing fits; add them to this list in the same commit.
 
