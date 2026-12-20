@@ -7281,6 +7281,6 @@
 {"type": "label", "event": "pump_stop", "t0": 945.4, "t1": 945.4, "g": 33.1, "s_from_drop": 30.8, "note": "by itself before extraction 60 ended: most likely the tank ran out of water (inferred)"}
 {"type": "label", "event": "drip_tail", "t0": 945.4, "t1": 982.4, "g_to": 43.5, "note": "includes two ≈+1 g steps at 963.5 and 974.5 that look like touches"}
 {"type": "label", "event": "cup_off", "t0": 983.3, "t1": 983.9, "g": -231.5, "note": "yield in cup ≈43.5 g (1:3.6)"}
-{"type": "label", "event": "drip_cup_on", "t0": 984.4, "t1": 984.9, "g": 23.7, "note": "probably the plastic drip cup"}
+{"type": "label", "event": "catch_cup_on", "t0": 984.4, "t1": 984.9, "g": 23.7, "note": "inferred from weight: probably the same plastic technical container (a lid) put under the machine to catch the last drips after the cup was lifted; owner did not say"}
 {"type": "label", "event": "scale_off", "t0": 1014.4, "t1": 1014.4}
 {"type": "brew", "method": "espresso", "lot": "Brazil Decaf", "dose_g": 12.0, "grind": "J-Ultra 105", "pump_flow": 3, "preinfusion_s": [5, 5], "extraction_s": 60, "temp_c": 93, "water": "tap, filtered", "tank_ml": 75, "target_g": 24, "yield_g": 43.5, "pump_main": {"mean_gps": 1.79, "cv_pct": 10, "first_half_gps": 1.74, "second_half_gps": 1.83, "slopes_1s": [1.3, 1.6, 1.6, 2.0, 1.9, 1.9, 1.9, 1.9, 1.9, 1.9, 1.8, 1.9, 1.8, 1.8, 1.6]}, "owner": {"stream": null, "taste": null}, "note": "owner fields: only what the owner said; null = not said"}

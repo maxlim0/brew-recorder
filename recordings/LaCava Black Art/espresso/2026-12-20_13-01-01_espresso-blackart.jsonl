@@ -6395,6 +6395,6 @@
 {"type": "label", "event": "drip_tail", "t0": 896.5, "t1": 911.8, "g_to": 44.4, "note": "+8.2 g after the pump stopped"}
 {"type": "label", "event": "bump", "t0": 912.7, "t1": 912.9, "g": 4.2, "note": "not coffee: something touched the scale or cup"}
 {"type": "label", "event": "cup_off", "t0": 926.1, "t1": 927.0, "g": -228.0, "note": "yield in cup ≈44.4 g (1:3.2); scale showed 49.4 incl. the +4.2 bump"}
-{"type": "label", "event": "drip_cup_on", "t0": 931.0, "t1": 931.3, "g": 19.3, "note": "light plastic cup for drips"}
+{"type": "label", "event": "catch_cup_on", "t0": 931.0, "t1": 931.3, "g": 19.3, "note": "owner: the espresso cup was lifted and a light plastic technical container (a lid) put under the machine to catch the last drips; not a pour-over drip cup"}
 {"type": "label", "event": "scale_off", "t0": 934.7, "t1": 934.7}
 {"type": "brew", "method": "espresso", "lot": "LaCava Black Art", "dose_g": 14.0, "grind": "J-Ultra 112", "pump_flow": 3, "preinfusion_s": [8, 8], "extraction_s": 60, "temp_c": 92, "water": "tap, new filter", "tank_ml": 75, "target_g": 28, "yield_g": 44.4, "pump_main": {"mean_gps": 1.34, "cv_pct": 11, "first_half_gps": 1.25, "second_half_gps": 1.41, "slopes_1s": [1.2, 1.2, 1.2, 1.2, 1.3, 1.2, 1.2, 1.5, 1.29, 1.51, 1.3, 1.3, 1.4, 1.4, 1.1, 1.7, 1.4, 1.6, 1.4]}, "owner": {"stream": "spraying", "channeling": true, "taste": "bitter; fine in a latte"}, "note": "owner fields: only what the owner said; null = not said"}
