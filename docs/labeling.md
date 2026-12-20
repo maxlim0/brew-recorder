@@ -53,7 +53,7 @@ Espresso:
 - `first_drop`: first reading ≥0.1 g after the last tare; `note` with grind, pre-infusion, extraction, temperature
 - `preinfusion_drip`: dripping during the pre-infusion pause, only when confirmed (the owner saw it, or a flat part separates it from the main flow)
 - `flow_ramp`: slow flow between `first_drop` and the jump to full flow, when it is not known whether it is the pause or the pump building pressure. The owner says nothing should drip during pre-infusion; check this before calling it `preinfusion_drip`
-- `pump_main`: full flow span, from the flow jump to the flow drop; `note` with what the owner saw (spraying = channeling). Several spans (machine restarted) get `n` = 1, 2, …; the brew line keeps the metrics of span 1 in `pump_main` and of later spans in `pump_main_2`, …
+- `pump_main`: full flow span, from the flow jump to the flow drop; `note` with what the owner saw (spraying = channeling). Normally there is one span. A second span happens only when the owner restarts the machine by hand (a mistake, not the method): then `n` = 1, 2 and the brew line keeps span 1 in `pump_main`, span 2 in `pump_main_2`
 - `target`: recipe yield reached (`g`, `s_from_drop`)
 - `pump_stop`: `note` says how: by hand, by extraction time, or the tank ran out of water
 - `drip_tail`: drips after the pump stopped, `g_to` = reading before the cup is lifted

@@ -221,19 +221,17 @@ function select(i) {
   cupOff = offs.length ? offs[offs.length - 1] : null;
   full = [T[0], T[T.length - 1]];
   views = [["Whole recording", full]];
-  if (timerStart && cupOff) views.push(["Brew", [timerStart.t0 - 5, cupOff.t1 + 5]]);
-  else if (firstPour && cupOff) views.push(["Brew", [firstPour.t0 - 5, cupOff.t1 + 5]]);
-  else {                               // espresso: from first drop to cup off (or end of the drip tail)
-    const drop = find("first_drop"), end = cupOff || find("drip_tail") || find("pump_stop");
-    if (drop && end) views.push(["Brew", [drop.t0 - 10, end.t1 + 5]]);
-  }
-  {                                    // espresso: the shot alone, first drop to the end of the drips
-    const drop = find("first_drop");
-    const ends = D.labels.filter(l => l.event === "drip_tail" || l.event === "pump_stop");
-    if (drop && ends.length) views.push(["Shot", [drop.t0 - 10, Math.max(...ends.map(l => l.t1)) + 5]]);
+  // one zoom button per recording: "Shot" for espresso, "Brew" for everything else
+  const drop = find("first_drop");
+  if (drop) {                          // espresso: first drop to the end of the drips (or cup off)
+    const ends = D.labels.filter(l => l.event === "drip_tail" || l.event === "pump_stop").map(l => l.t1);
+    const end = ends.length ? Math.max(...ends) : cupOff && cupOff.t1;
+    if (end) views.push(["Shot", [drop.t0 - 10, end + 5]]);
+  } else if (brewStart && cupOff) {    // pour-over: timer start (or first pour) to cup off
+    views.push(["Brew", [brewStart.t0 - 5, cupOff.t1 + 5]]);
   }
   views = views.filter(([, r]) => r[1] > r[0]);
-  view = (views.find(v => v[0] === "Shot") || views[1] || views[0])[1].slice();
+  view = (views[1] || views[0])[1].slice();
 
   const bar = document.getElementById("bar");
   bar.innerHTML = "";
