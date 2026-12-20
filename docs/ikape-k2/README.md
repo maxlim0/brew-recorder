@@ -39,6 +39,18 @@ Never put the machine's BLE address or serial number (in the `0x08` reply) into 
   while the radio stays connectable, and something on the machine wakes it. To check: press the
   machine's button, then `k2 status`.
 
+## Later sessions the same evening (20:20–20:25)
+
+- The phone app connected and was closed; we connected seconds later, sent the clock sync and
+  status queries for 90 s: no answer. So "the app wakes it for a few minutes" is not it.
+- The machine takes **one** central: while we held the link, the phone app could not find it.
+- A pure listener (sending nothing) got an **unsolicited `0x08` device-info reply** 6 s after
+  connecting, in two fragments that arrived shorter than their LEN field (16 of 20 bytes; the
+  decoder rejects them). Not explained: possibly a late reply to the phone app's request just
+  before. Nothing else came in the next 2 minutes.
+- Next step: record what the phone app sends (Android HCI snoop log with the HappyGo app, which
+  CERA+ names for Android) and compare with our sequence.
+
 ## Not tried yet
 
 - `0x15` temperature reply on the Pro, `0x08` device info, `0x16` / `0x18` sets, `0x02` start/stop.
