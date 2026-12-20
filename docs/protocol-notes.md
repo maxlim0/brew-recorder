@@ -49,3 +49,24 @@ Checked 2026-12-19 on the same scale after updating V3.1.0 → V4.0.5 from the o
   shows the configured auto-off (15.0 min), not the countdown, so the reset can't be seen.
 - Not tested on purpose: `09` calibrate, `15` shutdown, `0B` auto-stop condition
   (would change settings the user had picked in the app).
+
+## Audible signal (V4.0.5, verified 2026-12-20 by ear)
+
+There is no "beep now" command, but some commands beep as a side effect. Tested one command at a
+time, 15 s apart, the owner listening and watching the display:
+
+| Command | Beep | Display / state |
+|---|---|---|
+| `0x02` beep volume set to the **current** value | yes | nothing changes |
+| `0x02` beep volume changed (1 → 3, 3 → 1, 0 → 3) | yes | nothing visible |
+| `0x04` timer start, timer at 0 | yes | timer runs |
+| `0x04` timer start after a stop (not reset) | no | timer stays stopped: start does not resume |
+| `0x05` timer stop | no | timer stops |
+| `0x06` timer reset, timer at 0 | no | nothing |
+| `0x06` timer reset, timer running | no | **ignored**, timer keeps running |
+| `0x06` timer reset, timer stopped | yes | timer back to 0 |
+
+So the clean signal is the beep volume command with the volume the scale already reports
+(`Weight.beep`, byte 16): one beep, no state change. It is silent when the volume is 0.
+Only one BLE client can hold the scale, so during a recording the signal must be sent by the
+process that records.
