@@ -6620,7 +6620,7 @@
 {"type": "label", "event": "container_on", "t0": 48.8, "t1": 52.7, "note": "bean cups put on (≈20.5 g judging by the later removal); readings mixed with button presses"}
 {"type": "label", "event": "tare", "t0": 53.1, "t1": 53.2}
 {"type": "label", "event": "dose", "t0": 67.1, "t1": 89.0, "g": 14.0, "note": "beans added in portions; 88.1–88.9 spike is a touch; reads 14.0 g until 96.6"}
-{"type": "label", "event": "container_off", "t0": 96.6, "t1": 100.7, "g": -20.5, "note": "reading falls only by the cups' weight, not cups + beans; same pattern in all espresso recordings, cause unknown"}
+{"type": "label", "event": "container_off", "t0": 96.6, "t1": 100.7, "g": -20.5, "note": "bean container(s) with beans taken off; the reading goes to −(container weight) because the containers were tared before the beans"}
 {"type": "label", "event": "scale_moved", "t0": 193.3, "t1": 197.1, "note": "scale lifted and put on the stand"}
 {"type": "label", "event": "tare", "t0": 197.1, "t1": 197.2}
 {"type": "label", "event": "cup_on", "t0": 471.0, "t1": 471.6, "g": 191.9, "note": "espresso cup"}

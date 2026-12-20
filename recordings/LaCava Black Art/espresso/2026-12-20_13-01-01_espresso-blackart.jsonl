@@ -6382,7 +6382,7 @@
 {"type": "label", "event": "container_on", "t0": 299.1, "t1": 299.5, "g": 8.9, "note": "bean cup 2: 14 g does not fit in one cup"}
 {"type": "label", "event": "tare", "t0": 302.0, "t1": 302.2, "note": "spike from pressing the button"}
 {"type": "label", "event": "dose", "t0": 309.5, "t1": 327.6, "g": 14.0, "note": "beans added in portions to the two cups; reads 14.0 g at 329–338"}
-{"type": "label", "event": "container_off", "t0": 339.4, "t1": 347.6, "g": -20.5, "note": "bean cups taken off for grinding in two steps; reading not a clean weight (handling)"}
+{"type": "label", "event": "container_off", "t0": 339.4, "t1": 347.6, "g": -20.5, "note": "bean container(s) with beans taken off; the reading goes to −(container weight) because the containers were tared before the beans"}
 {"type": "label", "event": "prep", "t0": 347.6, "t1": 854.5, "note": "≈8.5 min of prep: scale moved onto the stand, many tares, cup, machine lid, water filling (≈1.7 g shown: the stand touches the table), heating. Readings drift whenever the stand moves; only the shot part is reliable"}
 {"type": "label", "event": "scale_moved", "t0": 435.8, "t1": 438.4, "note": "scale lifted and put on the stand"}
 {"type": "label", "event": "cup_on", "t0": 813.1, "t1": 815.7, "g": 199.1, "note": "espresso cup, tared right after"}

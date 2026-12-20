@@ -33,8 +33,8 @@ Values come from the data: settled readings, not peaks of spikes. When an event 
 ## Vocabulary
 
 Prep (all methods):
-- `container_on`, `container_off`: bean containers (the small cups hold ≤12 g, so 14 g takes two)
-- `tare`: button press (short spike, then 0)
+- `container_on`, `container_off`: bean containers (the small cups hold ≤12 g, so 14 g takes two). After a tare with the containers on, taking them off with the beans reads −(container weight). The owner either spoons beans into the containers on the scale or lifts a container and scoops from a jar; which one depends on the jar, so it is not a reliable feature
+- `tare`: button press. The scale sends no tare event: it shows in the weight stream as a short spike (finger on the button) and then exactly 0.0 g
 - `dose`: beans weighed, `g` = final dose; span covers adding in portions
 - `scale_moved`: scale lifted or moved (large swings, zero drifts)
 - `prep`: one span for long fiddling that is not worth event-by-event labels; list what happened in `note`
@@ -86,6 +86,8 @@ Every time a recording is labeled, look again at all brews that have `owner.stre
 `owner.channeling` and compare them with the `pump_main` metrics (CV, acceleration second half vs
 first, flow_ramp length). No conclusions until there are enough brews on both sides (owner saw
 spraying vs saw an even stream); say how many there are. Report a pattern only when it holds across them.
+Acceleration in the second half has two candidate causes: a channel breaking through, or the puck
+wetting through and flowing faster (the stream also turns lighter). Do not read it as channeling by itself.
 
 ## Minimum
 

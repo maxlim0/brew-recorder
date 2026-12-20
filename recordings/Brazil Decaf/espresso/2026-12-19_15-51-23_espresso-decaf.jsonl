@@ -7267,7 +7267,7 @@
 {"type": "label", "event": "tare", "t0": 286.8, "t1": 286.9}
 {"type": "label", "event": "dose", "t0": 288.6, "t1": 300.8, "g": 12.0, "note": "beans added in portions"}
 {"type": "label", "event": "bump", "t0": 391.1, "t1": 391.7, "note": "cup lifted (≈-23 g) and put back"}
-{"type": "label", "event": "container_off", "t0": 435.4, "t1": 435.8, "g": -11.1, "note": "reading falls only by the cup's weight, not cup + beans; same pattern in all espresso recordings, cause unknown"}
+{"type": "label", "event": "container_off", "t0": 435.4, "t1": 435.8, "g": -11.1, "note": "bean container(s) with beans taken off; the reading goes to −(container weight) because the containers were tared before the beans"}
 {"type": "label", "event": "scale_moved", "t0": 495.8, "t1": 496.5, "note": "large swing, back to the same reading"}
 {"type": "label", "event": "scale_moved", "t0": 750.5, "t1": 757.5, "note": "scale lifted and put on the stand"}
 {"type": "label", "event": "tare", "t0": 757.5, "t1": 757.6}
