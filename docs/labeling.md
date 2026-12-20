@@ -50,9 +50,9 @@ Pour-over (V60 and similar):
 Espresso:
 - `cup_on`: espresso cup put on the scale
 - `first_drop`: first reading ≥0.1 g after the last tare; `note` with grind, pre-infusion, extraction, temperature
-- `preinfusion_drip`: dripping before the main pump (during the pre-infusion pause)
-- `pump_main`: main pump span, from the flow jump to the flow drop; `note` with mean flow and evenness
-  (CV of 1-s slopes, trend first half vs second half) and what the owner saw (spraying = channeling)
+- `preinfusion_drip`: dripping during the pre-infusion pause, only when confirmed (the owner saw it, or a flat part separates it from the main flow)
+- `flow_ramp`: slow flow between `first_drop` and the jump to full flow, when it is not known whether it is the pause or the pump building pressure. The owner says nothing should drip during pre-infusion; check this before calling it `preinfusion_drip`
+- `pump_main`: full flow span, from the flow jump to the flow drop; `note` with what the owner saw (spraying = channeling)
 - `target`: recipe yield reached (`g`, `s_from_drop`)
 - `pump_stop`: `note` says how: by hand, by extraction time, or the tank ran out of water
 - `drip_tail`: drips after the pump stopped, `g_to` = reading before the cup is lifted
@@ -60,6 +60,32 @@ Espresso:
 - `drip_cup_on`: light plastic cup for drips under the machine
 
 New events are allowed when nothing fits; add them to this list in the same commit.
+
+## Brew summary: settings, owner observations, flow metrics
+
+The last line of every labeled file is one `{"type": "brew", ...}` object (replaced, not added, on relabeling):
+
+```json
+{"type": "brew", "method": "espresso", "lot": "LaCava Black Art", "dose_g": 14.0, "grind": "J-Ultra 112",
+ "pump_flow": 3, "preinfusion_s": [8, 8], "extraction_s": 60, "temp_c": 92, "water": "tap, new filter",
+ "tank_ml": 75, "target_g": 28, "yield_g": 44.4,
+ "pump_main": {"mean_gps": 1.34, "cv_pct": 11, "first_half_gps": 1.25, "second_half_gps": 1.41, "slopes_1s": [...]},
+ "owner": {"stream": "spraying", "channeling": true, "taste": "bitter; fine in a latte"}}
+```
+
+- Settings come from the owner's words and the method note in the vault.
+- `owner`: only what the owner said about this brew: `stream` (`even`, `spraying`, `one-sided`, ...),
+  `channeling`, `puck`, `taste`. `null` when the owner said nothing; never filled from the curve.
+- `pump_main` metrics (espresso), computed the same way every time: 1-s weight differences from
+  `pump_main.t0 + 1` to `pump_main.t1 - 1`; `cv_pct` = population SD / mean; halves of that list.
+  Pour-over: leave out until a metric is agreed.
+
+## Analysis to keep doing
+
+Every time a recording is labeled, look again at all brews that have `owner.stream` or
+`owner.channeling` and compare them with the `pump_main` metrics (CV, acceleration second half vs
+first, flow_ramp length). No conclusions until there are enough brews on both sides (owner saw
+spraying vs saw an even stream); say how many there are. Report a pattern only when it holds across them.
 
 ## Minimum
 

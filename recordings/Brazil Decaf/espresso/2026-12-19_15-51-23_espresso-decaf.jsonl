@@ -7263,3 +7263,24 @@
 {"type": "w", "t": 1014.202, "ms": 0, "g": -90.4, "flow": 41.53, "bat": 100}
 {"type": "w", "t": 1014.292, "ms": 0, "g": -92.0, "flow": 34.39, "bat": 100}
 {"type": "conn", "t": 1014.416, "state": "disconnected"}
+{"type": "label", "event": "container_on", "t0": 285.0, "t1": 285.2, "g": 11.3, "note": "bean cup"}
+{"type": "label", "event": "tare", "t0": 286.8, "t1": 286.9}
+{"type": "label", "event": "dose", "t0": 288.6, "t1": 300.8, "g": 12.0, "note": "beans added in portions"}
+{"type": "label", "event": "bump", "t0": 391.1, "t1": 391.7, "note": "cup lifted (≈-23 g) and put back"}
+{"type": "label", "event": "container_off", "t0": 435.4, "t1": 435.8, "g": -11.1, "note": "reading falls only by the cup's weight, not cup + beans; same pattern in all espresso recordings, cause unknown"}
+{"type": "label", "event": "scale_moved", "t0": 495.8, "t1": 496.5, "note": "large swing, back to the same reading"}
+{"type": "label", "event": "scale_moved", "t0": 750.5, "t1": 757.5, "note": "scale lifted and put on the stand"}
+{"type": "label", "event": "tare", "t0": 757.5, "t1": 757.6}
+{"type": "label", "event": "prep", "t0": 757.6, "t1": 905.1, "note": "several tares and touches before the shot"}
+{"type": "label", "event": "cup_on", "t0": 898.6, "t1": 899.6, "g": 189.7, "note": "espresso cup, tared right after"}
+{"type": "label", "event": "tare", "t0": 904.0, "t1": 904.1, "note": "last tare before the shot"}
+{"type": "label", "event": "first_drop", "t0": 914.6, "t1": 914.6, "g": 0.2, "note": "uncertain ±2 s: ±0.8 g jitter at 906–912. Grind 105, flow 3, pre-infusion 5+5, extraction 60, 93 °C, full tank 75 ml"}
+{"type": "label", "event": "flow_ramp", "t0": 914.6, "t1": 928.4, "g_to": 3.5, "note": "≈0.8 g by 916.7, flat 917–923 (looks like the pre-infusion pause), then rising from ≈923 into the main flow"}
+{"type": "label", "event": "pump_main", "t0": 928.4, "t1": 945.4, "g_to": 33.1, "s_from_drop": [13.8, 30.8], "note": "steady"}
+{"type": "label", "event": "target", "t0": 939.98, "t1": 939.98, "g": 24.0, "s_from_drop": 25.4}
+{"type": "label", "event": "pump_stop", "t0": 945.4, "t1": 945.4, "g": 33.1, "s_from_drop": 30.8, "note": "by itself before extraction 60 ended: most likely the tank ran out of water (inferred)"}
+{"type": "label", "event": "drip_tail", "t0": 945.4, "t1": 982.4, "g_to": 43.5, "note": "includes two ≈+1 g steps at 963.5 and 974.5 that look like touches"}
+{"type": "label", "event": "cup_off", "t0": 983.3, "t1": 983.9, "g": -231.5, "note": "yield in cup ≈43.5 g (1:3.6)"}
+{"type": "label", "event": "drip_cup_on", "t0": 984.4, "t1": 984.9, "g": 23.7, "note": "probably the plastic drip cup"}
+{"type": "label", "event": "scale_off", "t0": 1014.4, "t1": 1014.4}
+{"type": "brew", "method": "espresso", "lot": "Brazil Decaf", "dose_g": 12.0, "grind": "J-Ultra 105", "pump_flow": 3, "preinfusion_s": [5, 5], "extraction_s": 60, "temp_c": 93, "water": "tap, filtered", "tank_ml": 75, "target_g": 24, "yield_g": 43.5, "pump_main": {"mean_gps": 1.79, "cv_pct": 10, "first_half_gps": 1.74, "second_half_gps": 1.83, "slopes_1s": [1.3, 1.6, 1.6, 2.0, 1.9, 1.9, 1.9, 1.9, 1.9, 1.9, 1.8, 1.9, 1.8, 1.8, 1.6]}, "owner": {"stream": null, "taste": null}, "note": "owner fields: only what the owner said; null = not said"}

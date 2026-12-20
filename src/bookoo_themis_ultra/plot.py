@@ -220,6 +220,10 @@ function select(i) {
   views = [["Whole recording", full]];
   if (timerStart && cupOff) views.push(["Brew", [timerStart.t0 - 5, cupOff.t1 + 5]]);
   else if (firstPour && cupOff) views.push(["Brew", [firstPour.t0 - 5, cupOff.t1 + 5]]);
+  else {                               // espresso: from first drop to cup off (or end of the drip tail)
+    const drop = find("first_drop"), end = cupOff || find("drip_tail") || find("pump_stop");
+    if (drop && end) views.push(["Brew", [drop.t0 - 10, end.t1 + 5]]);
+  }
   view = (views[1] || views[0])[1].slice();
 
   const bar = document.getElementById("bar");

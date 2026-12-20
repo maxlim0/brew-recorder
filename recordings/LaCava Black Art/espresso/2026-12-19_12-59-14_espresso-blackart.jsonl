@@ -6615,3 +6615,20 @@
 {"type": "w", "t": 670.513, "ms": 0, "g": 43.9, "flow": 0.13, "bat": 80}
 {"type": "w", "t": 670.602, "ms": 0, "g": 43.9, "flow": 0.11, "bat": 80}
 {"type": "w", "t": 670.692, "ms": 0, "g": 43.9, "flow": 0.08, "bat": 80}
+{"type": "label", "event": "scale_moved", "t0": 4.8, "t1": 13.6, "note": "large swings right after connecting: scale handled"}
+{"type": "label", "event": "tare", "t0": 28.2, "t1": 28.3}
+{"type": "label", "event": "container_on", "t0": 48.8, "t1": 52.7, "note": "bean cups put on (≈20.5 g judging by the later removal); readings mixed with button presses"}
+{"type": "label", "event": "tare", "t0": 53.1, "t1": 53.2}
+{"type": "label", "event": "dose", "t0": 67.1, "t1": 89.0, "g": 14.0, "note": "beans added in portions; 88.1–88.9 spike is a touch; reads 14.0 g until 96.6"}
+{"type": "label", "event": "container_off", "t0": 96.6, "t1": 100.7, "g": -20.5, "note": "reading falls only by the cups' weight, not cups + beans; same pattern in all espresso recordings, cause unknown"}
+{"type": "label", "event": "scale_moved", "t0": 193.3, "t1": 197.1, "note": "scale lifted and put on the stand"}
+{"type": "label", "event": "tare", "t0": 197.1, "t1": 197.2}
+{"type": "label", "event": "cup_on", "t0": 471.0, "t1": 471.6, "g": 191.9, "note": "espresso cup"}
+{"type": "label", "event": "tare", "t0": 518.0, "t1": 518.2, "note": "last tare before the shot"}
+{"type": "label", "event": "first_drop", "t0": 581.5, "t1": 581.5, "g": 0.2, "note": "grind 113, flow 3, pre-infusion 10+10, extraction 80, 92 °C, tank ≈70 ml"}
+{"type": "label", "event": "flow_ramp", "t0": 581.5, "t1": 592.3, "g_to": 2.2, "note": "slow flow ≈0.2 g/s before the jump; pre-infusion pause or first seconds of the main pump, not known"}
+{"type": "label", "event": "pump_main", "t0": 592.3, "t1": 609.2, "g_to": 33.1, "s_from_drop": [10.8, 27.7], "note": "steady"}
+{"type": "label", "event": "target", "t0": 606.34, "t1": 606.34, "g": 28.0, "s_from_drop": 24.8}
+{"type": "label", "event": "pump_stop", "t0": 609.2, "t1": 609.2, "g": 33.1, "s_from_drop": 27.7, "note": "by itself before extraction 80 ended: most likely the tank ran out of water (inferred)"}
+{"type": "label", "event": "drip_tail", "t0": 609.2, "t1": 670.7, "g_to": 43.9, "note": "+10.8 g; recording stopped before the cup was lifted, so no cup_off"}
+{"type": "brew", "method": "espresso", "lot": "LaCava Black Art", "dose_g": 14.0, "grind": "J-Ultra 113", "pump_flow": 3, "preinfusion_s": [10, 10], "extraction_s": 80, "temp_c": 92, "water": "tap, filtered", "tank_ml": 70, "target_g": 28, "yield_g": 43.9, "pump_main": {"mean_gps": 1.89, "cv_pct": 8, "first_half_gps": 1.93, "second_half_gps": 1.86, "slopes_1s": [1.5, 2.1, 2.1, 2.0, 1.9, 2.0, 1.89, 1.81, 1.9, 1.9, 1.8, 1.8, 2.0, 1.7, 2.0]}, "owner": {"stream": null, "taste": "bitter, burnt; fine in a latte"}, "note": "owner fields: only what the owner said; null = not said"}
