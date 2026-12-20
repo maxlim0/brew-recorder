@@ -68,5 +68,24 @@ time, 15 s apart, the owner listening and watching the display:
 
 So the clean signal is the beep volume command with the volume the scale already reports
 (`Weight.beep`, byte 16): one beep, no state change. It is silent when the volume is 0.
+
+- **Volume levels:** 0–3 (0 = mute, 3 = loudest; firmware config `sound_gear`). The owner keeps 3.
+- **Patterns work:** every command gives its own beep. Heard distinctly (2026-12-20, volume 3):
+  2 beeps 0.4 s apart, 3 beeps 0.2 s apart, 5 beeps back to back (writes with response take
+  ≈60 ms each, so ≈16 beeps/s at most), 3 beeps 1 s apart. Rhythm only: one pitch, so no melodies.
+- Changing the preset dose (powder, `0x0D`, or on the scale) also beeps, but changes a setting.
+- The volume is a stored setting (config in the external SPI flash): if every command writes it,
+  heavy beeping wears the flash. A few dozen beeps per brew is negligible; avoid long beep loops.
 Only one BLE client can hold the scale, so during a recording the signal must be sent by the
 process that records.
+
+## Other settings seen in the BOOKOO app (2026-12-20)
+
+- Modes can be hidden in the app: weight, flow rate, ratio, espresso auto.
+- **Flow smoothing** (`0x08`, config `smooth_enable`, `Weight.smoothing` byte 17) is applied by the
+  scale to the flow value it sends, so it changes the `flow` field in recordings, not only the app's
+  drawing. Off on our scale; keep it off so recorded flow stays raw.
+- **Anti-miss-touch** (prevent shutdown when liquid hits the buttons) is most likely firmware
+  command `0x10` `touch_guard` (docs/firmware-re.md); not tried. Off.
+- **No brew memory:** the scale only streams live packets; no command reads stored weights back.
+  Recording needs a live connection for the whole brew.

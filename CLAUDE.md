@@ -12,7 +12,7 @@ Recording, labeling and viewing coffee brews with a BOOKOO Themis Ultra scale; P
 - `docs/protocol-notes.md`: what was verified on hardware (V3.1.0 and V4.0.5), including undocumented packets.
 - `docs/labeling.md`: labeling standard for recordings (fields, event vocabulary, minimum set).
 - `docs/related-projects.md`: other open-source BOOKOO projects (brewd phase detection, Beanconqueror, pourover-wizard, libraries).
-- `src/ikape_k2/`: client for the iKape K2 Pro espresso machine (`uv run k2 status|set|start|stop`). `docs/k2-machine.md`: what was verified on it. `third_party/sprocontrol/`: the K2 protocol reference it was written from (MIT, unchanged copies).
+- `src/ikape_k2/`: client for the iKape K2 Pro espresso machine (`uv run k2 status|set|start|stop`). `docs/ikape-k2/`: what was verified on the machine, plus the SproControl protocol reference the client was written from (MIT, unchanged copies, `sprocontrol-*`).
 - `docs/firmware.md`: OTA server and firmware backup. `docs/firmware-re.md`: static analysis of the firmware, command table, risks.
 - `tools/`: firmware fetch and DFU extraction; `tools/fw-re/`: reverse-engineering helpers.
 - Official protocol: https://github.com/BooKooCode/OpenSource/blob/main/bookoo_ultra_scale/protocols.md

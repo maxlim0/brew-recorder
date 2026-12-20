@@ -1,9 +1,23 @@
-# iKape K2 Pro over BLE: what was tried
+# iKape K2 / K2 Pro espresso machine: Bluetooth LE protocol and control
 
 Machine: iKape K2 Pro, factory model CERA+ PCM03S-MAX (PCM03SMAXP), no display, battery.
 Vendor apps: HappyGo CERA (iOS), HappyGo (Android, `com.timeyaa.flutter_coffeecup2`); CERA+ points
-Android users to the latter. Protocol reference: `third_party/sprocontrol/` (recovered for the K2).
-Our client: `src/ikape_k2/` (`uv run k2 ...`).
+Android users to the latter. Our client: `src/ikape_k2/` (`uv run k2 status|set|start|stop`).
+
+## Protocol reference (SproControl, MIT)
+
+Copied unchanged from [nyx-ulrix/SproControl](https://github.com/nyx-ulrix/SproControl),
+commit `694266a8f41db493c91aa79ed2c28887709f1323` (2026-12-18); licence in `LICENSE-sprocontrol`.
+Upstream recovered the protocol from the HappyGo Android app 1.0.6 and verified it on an iKape K2.
+Relative links inside these files point into the upstream repository.
+
+| File | Upstream path | What it is |
+|---|---|---|
+| `sprocontrol-PROTOCOL.md` | `PROTOCOL.md` | Protocol as recovered from the app, with the Dart symbols each fact came from |
+| `sprocontrol-ble-reference.md` | `docs/reference/ble-protocol.md` | Working reference: frames, session timing, replies, quirks, test vectors |
+| `sprocontrol_pcm_protocol.py` | `pcm_protocol.py` | Encoder / decoder with a self-check; reference only, not imported |
+
+Not copied: their Android app, widgets, browser page, media.
 
 Never put the machine's BLE address or serial number (in the `0x08` reply) into this repo.
 

@@ -7,6 +7,11 @@ live weight, flow rate and timer, brew recording, and every documented command
 Built on [bleak](https://github.com/hbldh/bleak) and the
 [official open protocol](https://github.com/BooKooCode/OpenSource/blob/main/bookoo_ultra_scale/protocols.md).
 
+Also a Bluetooth client for the **iKape K2 / K2 Pro** portable espresso machine (CERA+ PCM03S,
+HappyGo app): read settings and state, set temperature, flow, pre-infusion and extraction time,
+start and stop a shot. Not affiliated with iKape or CERA+. Protocol and what was verified:
+[docs/ikape-k2/](docs/ikape-k2/README.md).
+
 ## Run with uv (macOS / Linux / Windows)
 
 ```sh
@@ -39,6 +44,19 @@ see [docs/protocol-notes.md](docs/protocol-notes.md).
 Disconnect the BOOKOO phone app first: the scale accepts one BLE connection.
 On macOS the terminal needs Bluetooth permission
 (System Settings → Privacy & Security → Bluetooth).
+
+## iKape K2 / K2 Pro espresso machine
+
+```sh
+uv run k2 status                       # settings and live state (read-only)
+uv run k2 set --temp 92 --flow 3 --soak 8 --pause 8 --extraction 40 --yes
+uv run k2 start brew --yes             # heat + pre-infusion + pause + extraction
+uv run k2 stop
+```
+
+Close the HappyGo app first: the machine accepts one BLE connection. `set` and `start` heat or
+pump: check water, portafilter and cup before adding `--yes`. Sets and start/stop are not yet
+verified on the K2 Pro.
 
 ## Run with Docker (Linux only)
 
