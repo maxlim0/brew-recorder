@@ -1,6 +1,6 @@
-# bookoo-themis-ultra
+# brew-recorder
 
-Python client for the BOOKOO Themis Ultra coffee scale over BLE (bleak). uv project, `src/` layout, Python 3.12.
+Recording, labeling and viewing coffee brews with a BOOKOO Themis Ultra scale; Python client for the scale over BLE (bleak). uv project, `src/` layout, Python 3.12.
 
 ## Run
 - macOS: `uv run bookoo <command>` (`scan`, `watch`, `info`, `record <label>`, `mode`, `powder`, ...). See README.md.

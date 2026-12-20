@@ -28,7 +28,7 @@ wheels = [
 ]
 
 [[package]]
-name = "bookoo-themis-ultra"
+name = "brew-recorder"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

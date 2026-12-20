@@ -1,6 +1,7 @@
-# bookoo-themis-ultra
+# brew-recorder
 
-Python client for the **BOOKOO Themis Ultra** coffee scale over Bluetooth LE:
+Record, label and view coffee brews with a **BOOKOO Themis Ultra** scale.
+A home brewing project, not affiliated with BOOKOO. Python client for the scale over Bluetooth LE:
 live weight, flow rate and timer, brew recording, and every documented command
 (tare, timer, modes, dose, auto start/stop, keep-awake, shutdown).
 Built on [bleak](https://github.com/hbldh/bleak) and the

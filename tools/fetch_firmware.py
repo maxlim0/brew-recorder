@@ -23,14 +23,14 @@ USERTYPES = (0, 1, 2)  # 0 = stable, 1 = beta (superset), 2 = internal/test (obs
 def post(endpoint: str, body: dict) -> dict:
     req = urllib.request.Request(
         f"{API}/{endpoint}", data=json.dumps(body).encode(),
-        headers={"content-type": "application/json", "user-agent": "bookoo-themis-ultra-backup"},
+        headers={"content-type": "application/json", "user-agent": "brew-recorder-backup"},
     )
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.load(r)
 
 
 def get(url: str) -> bytes:
-    req = urllib.request.Request(url, headers={"user-agent": "bookoo-themis-ultra-backup"})
+    req = urllib.request.Request(url, headers={"user-agent": "brew-recorder-backup"})
     with urllib.request.urlopen(req, timeout=60) as r:
         return r.read()
 

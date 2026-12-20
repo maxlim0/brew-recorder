@@ -24,7 +24,7 @@ should produce these labels from the raw weight stream by itself.
 | `n` | pour number (1 = bloom) |
 | `timer` | scale timer seconds at `t0` (or `[t0, t1]`), only when the scale timer runs |
 | `s_from_drop` | espresso: seconds from `first_drop` (number or `[start, end]`) |
-| `item` | named object from the owner's set (`cup-main-white-200`, `v60-01-clear`, `paper-filter-01`) |
+| `item` | named object from the owner's set: cups `cup-main-white-200`, `cup-thick-190`, `cup-espresso-acf`, `cup-espresso-illy`; drippers `v60-01-clear`, `v60-01-tritan`, `v60-02`; filter `paper-filter-01`. New object = new id, add it here. Only when known |
 | `note` | free text in English: what happened, uncertainties, settings that explain the event |
 
 Values come from the data: settled readings, not peaks of spikes. When an event is inferred
@@ -63,7 +63,7 @@ New events are allowed when nothing fits; add them to this list in the same comm
 
 ## Brew summary: settings, owner observations, flow metrics
 
-The last line of every labeled file is one `{"type": "brew", ...}` object (replaced, not added, on relabeling):
+The last line of every labeled file is one `{"type": "brew", ...}` object (replaced, not added, on relabeling). The first V60 recording (Ora 2026-12-19) has an older `label_info` line instead:
 
 ```json
 {"type": "brew", "method": "espresso", "lot": "LaCava Black Art", "dose_g": 14.0, "grind": "J-Ultra 112",
