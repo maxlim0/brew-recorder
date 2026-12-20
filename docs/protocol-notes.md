@@ -74,8 +74,12 @@ So the clean signal is the beep volume command with the volume the scale already
   2 beeps 0.4 s apart, 3 beeps 0.2 s apart, 5 beeps back to back (writes with response take
   ≈60 ms each, so ≈16 beeps/s at most), 3 beeps 1 s apart. Rhythm only: one pitch, so no melodies.
 - Changing the preset dose (powder, `0x0D`, or on the scale) also beeps, but changes a setting.
-- The volume is a stored setting (config in the external SPI flash): if every command writes it,
-  heavy beeping wears the flash. A few dozen beeps per brew is negligible; avoid long beep loops.
+- The volume is a stored setting (config in the external SPI flash). Not known whether the `0x02`
+  handler rewrites flash every time or skips an unchanged value. If it rewrites, each beep is one
+  erase/write of the same config sector, and NOR flash survives roughly 10k–100k of those per sector.
+  Worst case at 100 beeps a day (10k cycles) is about 3 months; at 100k, about 3 years. A worn sector
+  would lose or corrupt saved settings. To check before beeping a lot: the handler at 0x2c622
+  (docs/firmware-re.md). Until then keep signals short (a few beeps per step).
 Only one BLE client can hold the scale, so during a recording the signal must be sent by the
 process that records.
 
