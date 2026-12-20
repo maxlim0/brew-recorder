@@ -214,8 +214,11 @@ function select(i) {
   T = W.map(r => r[0]);
   const timerStart = find("timer_start");
   T0 = timerStart ? timerStart.t1 : null;   // scale timer zero, recording seconds
-  cupOff = find("cup_off");
   const firstPour = D.labels.filter(l => l.event === "pour")[0];
+  const brewStart = timerStart || firstPour || find("first_drop");
+  // the cup can be lifted during prep too: the end of the brew is the last cup_off after its start
+  const offs = D.labels.filter(l => l.event === "cup_off" && (!brewStart || l.t0 > brewStart.t0));
+  cupOff = offs.length ? offs[offs.length - 1] : null;
   full = [T[0], T[T.length - 1]];
   views = [["Whole recording", full]];
   if (timerStart && cupOff) views.push(["Brew", [timerStart.t0 - 5, cupOff.t1 + 5]]);
@@ -224,7 +227,13 @@ function select(i) {
     const drop = find("first_drop"), end = cupOff || find("drip_tail") || find("pump_stop");
     if (drop && end) views.push(["Brew", [drop.t0 - 10, end.t1 + 5]]);
   }
-  view = (views[1] || views[0])[1].slice();
+  {                                    // espresso: the shot alone, first drop to the end of the drips
+    const drop = find("first_drop");
+    const ends = D.labels.filter(l => l.event === "drip_tail" || l.event === "pump_stop");
+    if (drop && ends.length) views.push(["Shot", [drop.t0 - 10, Math.max(...ends.map(l => l.t1)) + 5]]);
+  }
+  views = views.filter(([, r]) => r[1] > r[0]);
+  view = (views.find(v => v[0] === "Shot") || views[1] || views[0])[1].slice();
 
   const bar = document.getElementById("bar");
   bar.innerHTML = "";
