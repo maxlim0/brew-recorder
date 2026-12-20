@@ -110,7 +110,7 @@ class Weight:
 @dataclass
 class Firmware:
     version: int  # e.g. 0x0136 = 310 -> V3.1.0
-    serial: str  # undocumented: ASCII in bytes 5-18, e.g. "redacted"
+    serial: str  # undocumented: ASCII in bytes 5-18, e.g. "SN2500xxxxxxxx" (identifies the unit: never log or publish it)
 
     def __str__(self) -> str:
         v = str(self.version)

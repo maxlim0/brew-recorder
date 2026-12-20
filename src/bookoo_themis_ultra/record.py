@@ -3,13 +3,17 @@
 One JSON object per line (JSONL):
   {"type": "meta", ...}                         first line: label, device, start time
   {"type": "w", "t": 12.345, "ms": 0, "g": 18.1, "flow": 0.0, "bat": 80}
-  {"type": "fw", "t": ..., "version": "V4.0.5", "serial": "..."}
+  {"type": "fw", "t": ..., "version": "V4.0.5"}   no serial number
   {"type": "mode", "t": ..., "mode": "timing", "timing": "manual", "ratio": "manual"}
   {"type": "powder", "t": ..., "g": 15.0}
   {"type": "auto", "t": ..., "event": "started", "ms": 0, "g": 0.0, "result": 0.0}
   {"type": "raw", "t": ..., "hex": "..."}       anything not decoded
   {"type": "mark", "t": ..., "text": "..."}     Enter in the terminal (optional)
-  {"type": "conn", "t": ..., "state": "connected" | "disconnected"}
+  {"type": "conn", "t": ..., "state": "connected" | "disconnected", "device": "BOOKOO_SC_U"}
+
+Nothing that identifies the scale or its owner is written (no serial number, no
+BLE address, the per-unit suffix of the BLE name is cut off): recordings are
+meant to be published.
 
 `t` is seconds since recording start (host clock), so it keeps running even when
 the scale timer is stopped or reset. Stop with Ctrl+C (or SIGTERM) at any moment,
@@ -35,6 +39,11 @@ from bleak import BleakClient
 
 from . import protocol as p
 from .cli import find
+
+
+def model_name(name: str | None) -> str:
+    """BLE name without the per-unit suffix: "BOOKOO_SC_U 123456" -> "BOOKOO_SC_U"."""
+    return (name or "").split(" ")[0]
 
 
 class Recorder:
@@ -65,7 +74,8 @@ class Recorder:
                 self.last_line = line
         elif isinstance(msg, p.Firmware):
             self.fw = msg.version
-            self.write({"type": "fw", "t": t, "version": str(msg).split()[0], "serial": msg.serial})
+            # the serial number is not written: recordings are published, it identifies the scale
+            self.write({"type": "fw", "t": t, "version": str(msg).split()[0]})
         elif isinstance(msg, p.ModeState):
             self.write({"type": "mode", "t": t, "mode": p.MODE_NAMES.get(msg.mode, msg.mode),
                         "timing": p.SUBMODE_NAMES.get(msg.timing, msg.timing),
@@ -156,7 +166,7 @@ async def sessions(rec: Recorder, target: str | None, autooff: int) -> None:
         disconnected = asyncio.Event()
         try:
             async with BleakClient(dev, disconnected_callback=lambda _: disconnected.set()) as c:
-                rec.write({"type": "conn", "t": rec.t(), "state": "connected", "device": dev.name})
+                rec.write({"type": "conn", "t": rec.t(), "state": "connected", "device": model_name(dev.name)})
                 print(f"connected to {dev.name}")
                 await c.start_notify(p.WEIGHT_CHAR_UUID, rec.on_packet)
                 await c.start_notify(p.COMMAND_CHAR_UUID, rec.on_packet)

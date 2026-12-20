@@ -1,0 +1,24 @@
+{
+  "result": "SUCCESS",
+  "errcode": "0000000",
+  "version": 400031031,
+  "url": "https://mp-d61a1c4c-17a4-4923-a396-240ec3c1c2b7.cdn.bspapp.com/scale_ultra_device_version/UltraScale_v4.0.3_20261031_094302_dfu.zip",
+  "state": true,
+  "size": 137952,
+  "artifact_sha256": "b0f75650583f6fc5b27f1b8800582a69cd1826b17bddd90b569a94a4854e7b6f",
+  "components": [
+    {
+      "target": "NRF52",
+      "vercode": 400031031,
+      "sha256": "b0f75650583f6fc5b27f1b8800582a69cd1826b17bddd90b569a94a4854e7b6f"
+    }
+  ],
+  "md5": "887e7c369a69928affe48ea537f05346",
+  "note_cn": "# ULTRA SCALE V4.0.3\n- 修复部分场景下关闭蓝牙或关机时可能出现的异常。\n- 优化蓝牙关闭及重新开启后的连接体验，提升使用稳定性。",
+  "note_de": null,
+  "note_en": null,
+  "note_ja": null,
+  "note_ko": null,
+  "note_th": null,
+  "note_tw": null
+}

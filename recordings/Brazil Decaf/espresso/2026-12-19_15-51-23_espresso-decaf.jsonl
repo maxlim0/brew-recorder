@@ -1,7 +1,7 @@
 {"type": "meta", "label": "espresso-decaf", "started": "2026-12-19T15:51:23"}
 {"type": "conn", "t": 283.056, "state": "connected", "device": "BOOKOO_SC_U"}
 {"type": "w", "t": 283.207, "ms": 0, "g": 0.0, "flow": 0.0, "bat": 100}
-{"type": "fw", "t": 283.237, "version": "V4.0.5", "serial": "redacted"}
+{"type": "fw", "t": 283.237, "version": "V4.0.5"}
 {"type": "w", "t": 283.297, "ms": 0, "g": 0.0, "flow": 0.01, "bat": 100}
 {"type": "w", "t": 283.416, "ms": 0, "g": 0.0, "flow": 0.02, "bat": 100}
 {"type": "w", "t": 283.506, "ms": 0, "g": 0.0, "flow": 0.02, "bat": 100}

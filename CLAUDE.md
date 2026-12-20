@@ -15,7 +15,7 @@ Recording, labeling and viewing coffee brews with a BOOKOO Themis Ultra scale; P
 - `docs/firmware.md`: OTA server and firmware backup. `docs/firmware-re.md`: static analysis of the firmware, command table, risks.
 - `tools/`: firmware fetch and DFU extraction; `tools/fw-re/`: reverse-engineering helpers.
 - Official protocol: https://github.com/BooKooCode/OpenSource/blob/main/bookoo_ultra_scale/protocols.md
-- `recordings/<lot>/<method>/` is the raw brew archive (lot = folder name in the owner's coffee notes; methods `espresso`, `v60`, `dzezva`, `mokka`). Record with `-o "recordings/<lot>/<method>"`. Tracked in git: commit new recordings after each brew. Files contain the scale serial number (`fw` line).
+- `recordings/<lot>/<method>/` is the raw brew archive (lot = folder name in the owner's coffee notes; methods `espresso`, `v60`, `dzezva`, `mokka`). Record with `-o "recordings/<lot>/<method>"`. Tracked in git: commit new recordings after each brew. Recordings hold nothing that identifies the scale or the owner (no serial, no BLE address, no per-unit name suffix): keep it so.
 - **Label every recording after the brew** (mandatory, unasked): labels appended to the same JSONL, standard and vocabulary in `docs/labeling.md`.
 
 ## Rules

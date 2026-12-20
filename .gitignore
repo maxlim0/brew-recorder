@@ -4,5 +4,7 @@ __pycache__/
 CLAUDE.local.md
 .DS_Store
 
-# vendor firmware backup (BOOKOO binaries, not ours to publish)
-firmware/
+# vendor firmware binaries (BOOKOO's code, not ours to publish): firmware/README.md lists URLs + sha256,
+# firmware/fetch_latest.sh downloads them
+firmware/**/*.zip
+firmware/new/

@@ -1,0 +1,7 @@
+OTA_CHANNEL=stable
+VERSION_API=https://fc-mp-d61a1c4c-17a4-4923-a396-240ec3c1c2b7.next.bspapp.com/getDeviceVersionData
+FIRMWARE_URL_PRESS=https://mp-d61a1c4c-17a4-4923-a396-240ec3c1c2b7.cdn.bspapp.com/sep_device_version/latest/bk_dfu_application.zip
+FIRMWARE_URL_WEIGHT=https://mp-d61a1c4c-17a4-4923-a396-240ec3c1c2b7.cdn.bspapp.com/scale_device_version/latest/bk_scale_dfu_application.zip
+FIRMWARE_URL_WEIGHT_BETA=https://mp-d61a1c4c-17a4-4923-a396-240ec3c1c2b7.cdn.bspapp.com/scale_device_version/beta/bk_scale_dfu_application.zip
+FIRMWARE_URL_WEIGHT_ULTRA=https://mp-d61a1c4c-17a4-4923-a396-240ec3c1c2b7.cdn.bspapp.com/scale_ultra_device_version/latest/bk_scale_ultra_dfu_application.zip
+FIRMWARE_URL_WEIGHT_ULTRA_BETA=https://mp-d61a1c4c-17a4-4923-a396-240ec3c1c2b7.cdn.bspapp.com/scale_ultra_device_version/beta/bk_scale_ultra_dfu_application.zip

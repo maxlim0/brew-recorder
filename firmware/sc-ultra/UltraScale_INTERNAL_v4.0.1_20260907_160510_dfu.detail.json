@@ -1,0 +1,24 @@
+{
+  "result": "SUCCESS",
+  "errcode": "0000000",
+  "version": 400010907,
+  "url": "https://mp-d61a1c4c-17a4-4923-a396-240ec3c1c2b7.cdn.bspapp.com/scale_ultra_device_version/UltraScale_INTERNAL_v4.0.1_20260907_160510_dfu.zip",
+  "state": true,
+  "size": 131800,
+  "artifact_sha256": "e75f9c6de65fc32c87854789e38c4aa2716a51017fa18e28d71c680fba9abe4c",
+  "components": [
+    {
+      "target": "NRF52",
+      "vercode": 400010907,
+      "sha256": "e75f9c6de65fc32c87854789e38c4aa2716a51017fa18e28d71c680fba9abe4c"
+    }
+  ],
+  "md5": "467ba474ff8ab343828fdd8ac49cbf54",
+  "note_cn": "V4.0.1\n1.去除超重报警声音\n2.Ready模式，发生去皮事件时，增加去皮流水灯\n3.优化移除所有物品判定算法",
+  "note_de": "v4.0.1\n1. Überlast-Warnton entfernt.\n2. Im Ready-Modus wurde bei jedem Tarieren ein Lauflichteffekt für die Tarieranzeige hinzugefügt.\n3. Algorithmus zur Erkennung, dass alle Gegenstände von der Waage entfernt wurden, optimiert.",
+  "note_en": "v4.0.1\nRemoved the overweight audible alert.\nIn Ready mode, added a flowing-light effect to the tare indicator whenever a tare operation is performed.\nOptimized the algorithm for detecting when all items have been removed from the scale.",
+  "note_ja": "v4.0.1\n1. 過荷重時の警告音を削除しました。\n2. Ready モードで風袋引きが発生した際、風袋引きインジケーターに流れるライト演出を追加しました。\n3. スケール上のすべての物が取り除かれたことを検出するアルゴリズムを最適化しました。",
+  "note_ko": "v4.0.1\n1. 과중량 경고음을 제거했습니다.\n2. Ready 모드에서 영점 조정(타레) 이벤트가 발생하면 타레 표시등에 흐르는 조명 효과를 추가했습니다.\n3. 저울 위의 모든 물건이 제거되었는지 판정하는 알고리즘을 최적화했습니다.",
+  "note_th": "v4.0.1\n1. นำเสียงเตือนน้ำหนักเกินออก\n2. ในโหมด Ready เพิ่มเอฟเฟกต์ไฟไหลที่ไฟแสดง tare เมื่อมีการ tare\n3. ปรับปรุงอัลกอริทึมการตรวจจับว่ายกสิ่งของทั้งหมดออกจากเครื่องชั่งแล้ว",
+  "note_tw": "V4.0.1\n1. 移除超重警示音\n2. Ready 模式下，發生去皮事件時，增加去皮流水燈\n3. 優化移除所有物品判定演算法"
+}

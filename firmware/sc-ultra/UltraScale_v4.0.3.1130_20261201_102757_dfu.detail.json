@@ -1,0 +1,24 @@
+{
+  "result": "SUCCESS",
+  "errcode": "0000000",
+  "version": 400031130,
+  "url": "https://mp-d61a1c4c-17a4-4923-a396-240ec3c1c2b7.cdn.bspapp.com/scale_ultra_device_version/UltraScale_v4.0.3.1130_20261201_102757_dfu.zip",
+  "state": true,
+  "size": 135692,
+  "artifact_sha256": "5a55c4e0f6f03d74d111135e4742c479805d4d86fe16a89e66edac5b761d14e6",
+  "components": [
+    {
+      "target": "NRF52",
+      "vercode": 400031130,
+      "sha256": "5a55c4e0f6f03d74d111135e4742c479805d4d86fe16a89e66edac5b761d14e6"
+    }
+  ],
+  "md5": "b82306a66001edd5b784a4061e2df961",
+  "note_cn": "# ULTRA SCALE V4.0.3\n- 修复部分场景下关闭蓝牙或关机时可能出现的异常。\n- 优化蓝牙关闭及重新开启后的连接体验，提升使用稳定性。",
+  "note_de": "# ULTRA SCALE V4.0.3\n- Behebt Probleme, die in bestimmten Situationen beim Ausschalten von Bluetooth oder des Geräts auftreten konnten.\n- Optimiert die Bluetooth-Verbindung nach dem Aus- und Wiedereinschalten und verbessert die Betriebsstabilität.",
+  "note_en": "# ULTRA SCALE V4.0.3\n- Fixed issues that could occur when turning off Bluetooth or powering off the device in certain situations.\n- Optimized Bluetooth reconnection after turning Bluetooth off and on again, improving overall stability.",
+  "note_ja": "# ULTRA SCALE V4.0.3\n- 一部の状況でBluetoothをオフにした際や電源を切った際に発生する可能性がある不具合を修正しました。\n- Bluetoothをオフにして再度オンにした際の接続を最適化し、動作の安定性を向上しました。",
+  "note_ko": "# ULTRA SCALE V4.0.3\n- 일부 상황에서 Bluetooth를 끄거나 기기의 전원을 끌 때 발생할 수 있는 문제를 수정했습니다.\n- Bluetooth를 껐다가 다시 켠 후의 연결을 최적화하여 사용 안정성을 향상했습니다.",
+  "note_th": "# ULTRA SCALE V4.0.3\n- แก้ไขปัญหาที่อาจเกิดขึ้นในบางกรณีเมื่อปิด Bluetooth หรือปิดเครื่อง\n- ปรับปรุงการเชื่อมต่อหลังจากปิดและเปิด Bluetooth ใหม่ เพื่อเพิ่มความเสถียรในการใช้งาน",
+  "note_tw": "# ULTRA SCALE V4.0.3\n- 修復部分情況下關閉藍牙或關機時可能出現的異常。\n- 優化藍牙關閉及重新開啟後的連線體驗，提升使用穩定性。"
+}

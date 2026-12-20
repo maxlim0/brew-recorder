@@ -1,0 +1,24 @@
+{
+  "result": "SUCCESS",
+  "errcode": "0000000",
+  "version": 400051215,
+  "url": "https://mp-d61a1c4c-17a4-4923-a396-240ec3c1c2b7.cdn.bspapp.com/scale_ultra_device_version/UltraScale_v4.0.5.1215_20261216_095142_dfu.zip",
+  "state": true,
+  "size": 138432,
+  "artifact_sha256": "46afea0a63c513efb40e24713a4cbeaea35daa44d40d0eebfa364a3551028d98",
+  "components": [
+    {
+      "target": "NRF52",
+      "vercode": 400051215,
+      "sha256": "46afea0a63c513efb40e24713a4cbeaea35daa44d40d0eebfa364a3551028d98"
+    }
+  ],
+  "md5": "0c9457d8c2bb6ca4a75cf1c4f339a66d",
+  "note_cn": "# ULTRA SCALE V4.0.5\n- 优化重量采样及流速计算，提升数据稳定性。\n- 新增 Ready 等待界面下的重量显示，使去皮状态更加直观。\n- 新增第四种模式「经典意式自动模式 ESP Auto」，支持自动去皮，检测到滴液时自动开始计时，当重量大于 15 g 且流速为 0 时自动停止计时。需通过 App 启用。\n- 优化自动模式下的去皮、计时及蓝牙控制体验。",
+  "note_de": "# ULTRA SCALE V4.0.5\n- Die Gewichtserfassung und die Berechnung der Durchflussrate wurden für stabilere Messwerte optimiert.\n- Die Ready-Anzeige zeigt jetzt das Gewicht an, sodass der Tariervorgang leichter erkennbar ist.\n- Der klassische automatische Espressomodus „ESP Auto“ wurde als vierter Modus hinzugefügt. Er tariert automatisch, startet die Zeitmessung beim Erkennen der ersten Tropfen und stoppt sie automatisch, wenn das Gewicht über 15 g liegt und die Durchflussrate 0 beträgt. Der Modus muss über die App aktiviert werden.\n- Das Tarieren, die Zeitmessung und die Bluetooth-Steuerung in den automatischen Modi wurden optimiert.",
+  "note_en": "# ULTRA SCALE V4.0.5\n- Optimized weight sampling and flow rate calculations for more stable readings.\n- Added weight display to the Ready screen to make taring more intuitive.\n- Added ESP Auto, a classic automatic espresso mode, as the fourth mode. It automatically tares, starts timing when the first drops are detected, and stops timing when the weight exceeds 15 g and the flow rate reaches zero. This mode must be enabled in the app.\n- Improved taring, timing, and Bluetooth controls in automatic modes.",
+  "note_ja": "# ULTRA SCALE V4.0.5\n- 重量のサンプリングと流速の計算を最適化し、測定値の安定性を向上させました。\n- Ready 待機画面に重量表示を追加し、風袋引きの状態をより直感的に確認できるようになりました。\n- 4つ目のモードとして、クラシックエスプレッソ自動モード「ESP Auto」を追加しました。自動で風袋引きを行い、最初の滴下を検知すると計時を開始し、重量が 15 g を超えて流速が 0 になると自動で計時を停止します。アプリから有効にする必要があります。\n- 自動モードでの風袋引き、計時、Bluetooth 操作を改善しました。",
+  "note_ko": "# ULTRA SCALE V4.0.5\n- 무게 샘플링 및 유속 계산을 최적화하여 측정값의 안정성을 높였습니다.\n- Ready 대기 화면에 무게 표시를 추가하여 영점 조정 상태를 더욱 직관적으로 확인할 수 있도록 개선했습니다.\n- 네 번째 모드로 클래식 에스프레소 자동 모드 ‘ESP Auto’를 추가했습니다. 자동으로 영점을 조정하고, 첫 방울이 감지되면 시간 측정을 시작하며, 무게가 15 g을 초과하고 유속이 0이 되면 자동으로 시간 측정을 종료합니다. 앱에서 활성화해야 합니다.\n- 자동 모드에서 영점 조정, 시간 측정 및 Bluetooth 제어 기능을 개선했습니다.",
+  "note_th": "# ULTRA SCALE V4.0.5\n- ปรับปรุงการเก็บตัวอย่างน้ำหนักและการคำนวณอัตราการไหล เพื่อให้ค่าที่วัดได้มีความเสถียรมากขึ้น\n- เพิ่มการแสดงน้ำหนักบนหน้าจอรอ Ready เพื่อให้สังเกตสถานะการหักน้ำหนักภาชนะได้ง่ายขึ้น\n- เพิ่มโหมดเอสเปรสโซอัตโนมัติแบบคลาสสิก ESP Auto เป็นโหมดที่ 4 โดยจะหักน้ำหนักภาชนะอัตโนมัติ เริ่มจับเวลาเมื่อตรวจพบกาแฟหยดแรก และหยุดจับเวลาอัตโนมัติเมื่อน้ำหนักมากกว่า 15 กรัม และอัตราการไหลเป็น 0 ต้องเปิดใช้งานโหมดนี้ผ่านแอป\n- ปรับปรุงการหักน้ำหนักภาชนะ การจับเวลา และการควบคุมผ่าน Bluetooth ในโหมดอัตโนมัติ",
+  "note_tw": "# ULTRA SCALE V4.0.5\n- 優化重量取樣及流速計算，提升數據穩定性。\n- 新增 Ready 待機畫面下的重量顯示，讓歸零狀態更加直觀。\n- 新增第四種模式「經典義式自動模式 ESP Auto」，支援自動歸零，偵測到液滴時自動開始計時，當重量大於 15 g 且流速為 0 時自動停止計時。需透過 App 啟用。\n- 優化自動模式下的歸零、計時及藍牙控制體驗。"
+}

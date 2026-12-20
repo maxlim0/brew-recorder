@@ -1,7 +1,7 @@
 {"type": "meta", "label": "v60-ora", "started": "2026-12-19T17:03:42"}
 {"type": "conn", "t": 5.434, "state": "connected", "device": "BOOKOO_SC_U"}
 {"type": "w", "t": 5.586, "ms": 0, "g": 0.0, "flow": 0.01, "bat": 100}
-{"type": "fw", "t": 5.645, "version": "V4.0.5", "serial": "redacted"}
+{"type": "fw", "t": 5.645, "version": "V4.0.5"}
 {"type": "w", "t": 5.677, "ms": 0, "g": 0.0, "flow": -0.01, "bat": 100}
 {"type": "w", "t": 5.794, "ms": 0, "g": 0.0, "flow": -0.02, "bat": 100}
 {"type": "w", "t": 5.883, "ms": 0, "g": 0.0, "flow": -0.02, "bat": 100}

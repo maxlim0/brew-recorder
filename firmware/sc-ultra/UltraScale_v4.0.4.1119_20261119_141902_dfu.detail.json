@@ -1,0 +1,24 @@
+{
+  "result": "SUCCESS",
+  "errcode": "0000000",
+  "version": 400041119,
+  "url": "https://mp-d61a1c4c-17a4-4923-a396-240ec3c1c2b7.cdn.bspapp.com/scale_ultra_device_version/UltraScale_v4.0.4.1119_20261119_141902_dfu.zip",
+  "state": true,
+  "size": 139804,
+  "artifact_sha256": "7d6af945cdb4b0721646173a2788f67bbc20a616ee8481bf820bf05920082fd0",
+  "components": [
+    {
+      "target": "NRF52",
+      "vercode": 400041119,
+      "sha256": "7d6af945cdb4b0721646173a2788f67bbc20a616ee8481bf820bf05920082fd0"
+    }
+  ],
+  "md5": "70f4375877030bc66509b7ddbb562d18",
+  "note_cn": "# Ultra v4.0.4.1119 内测版更新日志：\n- 新增意式自动模式 ESP Auto，等待时显示 ---，支持液流自动计时、液停结束。\n- 新增意式自动模式的 APP 镜像控制与状态同步支持。\n- 优化流速、比例自动模式的 Ready 等待界面。",
+  "note_de": null,
+  "note_en": null,
+  "note_ja": null,
+  "note_ko": null,
+  "note_th": null,
+  "note_tw": null
+}

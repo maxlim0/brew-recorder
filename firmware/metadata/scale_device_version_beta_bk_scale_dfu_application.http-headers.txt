@@ -1,0 +1,26 @@
+HTTP/1.1 200 OK
+Server: Tengine
+Content-Type: application/zip
+Content-Length: 116588
+Connection: keep-alive
+Date: Sat, 19 Dec 2026 11:18:19 GMT
+x-oss-request-id: 6B2667FBB58FA23739625C34
+x-oss-cdn-auth: success
+Accept-Ranges: bytes
+ETag: "FD2F1CF1AD79FFB828C0BE32E73D761B"
+Last-Modified: Thu, 06 Aug 2026 08:07:12 GMT
+x-oss-object-type: Normal
+x-oss-hash-crc64ecma: 11198926605348200370
+x-oss-storage-class: Standard
+Cache-Control: max-age=2592000
+Content-MD5: /S8c8a15/7gowL4y5z12Gw==
+x-oss-server-time: 34
+Via: cache18.l2cn3163[324,324,200-0,M], cache14.l2cn3163[326,0], kunlun10.cn7866[358,357,200-0,M], kunlun8.cn7866[359,0]
+Ali-Swift-Global-Savetime: 1797679099
+X-Cache: MISS TCP_MISS dirn:-2:-2
+X-Swift-SaveTime: Sat, 19 Dec 2026 11:18:19 GMT
+X-Swift-CacheTime: 2592000
+Content-Disposition: attachment
+Timing-Allow-Origin: *
+EagleId: 6f33b89c17976790987361568e
+

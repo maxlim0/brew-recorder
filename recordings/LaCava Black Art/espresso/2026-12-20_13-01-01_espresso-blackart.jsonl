@@ -1,6 +1,6 @@
 {"type": "meta", "label": "espresso-blackart", "started": "2026-12-20T13:01:01"}
 {"type": "conn", "t": 292.466, "state": "connected", "device": "BOOKOO_SC_U"}
-{"type": "fw", "t": 292.676, "version": "V4.0.5", "serial": "redacted"}
+{"type": "fw", "t": 292.676, "version": "V4.0.5"}
 {"type": "w", "t": 292.676, "ms": 0, "g": 0.0, "flow": 0.0, "bat": 100}
 {"type": "w", "t": 292.795, "ms": 0, "g": 0.0, "flow": 0.0, "bat": 100}
 {"type": "w", "t": 292.887, "ms": 0, "g": 0.0, "flow": 0.0, "bat": 100}

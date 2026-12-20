@@ -1,0 +1,24 @@
+{
+  "result": "SUCCESS",
+  "errcode": "0000000",
+  "version": 400041130,
+  "url": "https://mp-d61a1c4c-17a4-4923-a396-240ec3c1c2b7.cdn.bspapp.com/scale_ultra_device_version/UltraScale_v4.0.4.1130_20261201_102855_dfu.zip",
+  "state": true,
+  "size": 137528,
+  "artifact_sha256": "ce2265cfbcf591c3a5b381a3a7393b71c545632037bbc0afe2d8f66ff22d9c41",
+  "components": [
+    {
+      "target": "NRF52",
+      "vercode": 400041130,
+      "sha256": "ce2265cfbcf591c3a5b381a3a7393b71c545632037bbc0afe2d8f66ff22d9c41"
+    }
+  ],
+  "md5": "4dff81837be3bc9aae1c6b77096ba7fb",
+  "note_cn": "# Ultra v4.0.4.1119 内测版更新日志：\n- 新增意式自动模式 ESP Auto，等待时显示 ---，支持液流自动计时、液停结束。\n- 新增意式自动模式的 APP 镜像控制与状态同步支持。\n- 优化流速、比例自动模式的 Ready 等待界面。",
+  "note_de": "- Der neue automatische Espressomodus „ESP Auto“ zeigt im Wartezustand `---` an. Die Zeitmessung startet automatisch, sobald der Espresso fließt, und endet, sobald der Espressobezug stoppt.- Die App unterstützt jetzt die gespiegelte Steuerung und die Statussynchronisierung für ESP Auto.\n- Die Ready-Anzeige der automatischen Modi für Durchflussrate und Brühverhältnis wurde verbessert.",
+  "note_en": "- Added ESP Auto, an automatic espresso mode that displays `---` while waiting. Timing starts automatically when liquid begins flowing and ends when the flow stops.\n- Added mirrored controls and status sync for ESP Auto in the app.\n- Improved the Ready screen for the flow rate and ratio auto modes.",
+  "note_ja": "- エスプレッソ自動モード「ESP Auto」を追加しました。待機中は `---` を表示し、抽出液が流れ始めると自動で計時を開始し、流れが止まると計時を終了します。\n- アプリで ESP Auto のミラー操作と状態同期に対応しました。\n- 流速と抽出比率の自動モードで、Ready 待機画面を改善しました。",
+  "note_ko": "- 에스프레소 자동 모드 ‘ESP Auto’를 추가했습니다. 대기 중에는 `---`가 표시되며, 추출액이 흐르기 시작하면 자동으로 시간 측정을 시작하고 흐름이 멈추면 측정을 종료합니다.\n- 앱에서 ESP Auto의 미러링 제어와 상태 동기화를 지원합니다.\n- 유속 및 추출 비율 자동 모드의 Ready 대기 화면을 개선했습니다.",
+  "note_th": "- เพิ่มโหมดเอสเปรสโซอัตโนมัติ ESP Auto ซึ่งจะแสดง `---` ขณะรอ เริ่มจับเวลาอัตโนมัติเมื่อกาแฟเริ่มไหล และหยุดจับเวลาเมื่อกาแฟหยุดไหล\n- เพิ่มการควบคุมแบบมิเรอร์และการซิงค์สถานะของ ESP Auto ในแอป\n- ปรับปรุงหน้าจอรอ Ready ของโหมดอัตราการไหลอัตโนมัติและโหมดอัตราส่วนการชงอัตโนมัติ",
+  "note_tw": "- 新增義式自動模式 ESP Auto，待機時顯示 `---`。偵測到液流時自動開始計時，液流停止時結束計時。\n- APP 新增 ESP Auto 的鏡像控制與狀態同步功能。\n- 改善流速與比例自動模式的 Ready 待機畫面。"
+}
