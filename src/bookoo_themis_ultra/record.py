@@ -11,6 +11,7 @@ One JSON object per line (JSONL):
   {"type": "mark", "t": ..., "text": "..."}     Enter in the terminal (optional)
   {"type": "conn", "t": ..., "state": "connected" | "disconnected", "device": "BOOKOO_SC_U"}
   {"type": "beep", "t": ..., "at": 25.0, "ms": 25100}   pour signal sent (--beeps)
+  {"type": "k2...", ...}                        espresso machine lines (--k2), see ikape_k2/follow.py
 
 Nothing that identifies the scale or its owner is written (no serial number, no
 BLE address, the per-unit suffix of the BLE name is cut off): recordings are
@@ -32,6 +33,13 @@ offset, in seconds. The timer is started on the scale by hand before the first
 pour; a timer reset arms the schedule again. The beep is the beep volume command
 with the volume the scale already reports, so nothing changes on the scale
 (docs/protocol-notes.md, "Audible signal"); at volume 0 it is silent.
+
+Espresso machine (`--k2`, optional): the same process also follows the iKape K2 and writes its
+settings and state changes into this file on the same clock (ikape_k2/follow.py). Read-only unless
+`--k2-set temp=92,flow=3,soak=8,pause=8,extraction=40 --yes` is given: those are sent once, on the
+first connection to the machine, and read back. The machine missing or dropping never stops or
+holds up the scale recording; only the scale switched off stops it. Wake the machine with its
+button first; while it is held the phone app cannot connect to it.
 
 On firmware V4.0.1+ a keep-awake command is sent every minute, so the scale does
 not power off in the middle of a long session.
@@ -144,7 +152,7 @@ async def beeper(c: BleakClient, rec: Recorder) -> None:
 
 async def record(label: str, out_dir: Path, target: str | None, autooff: int,
                  show_plot: bool = True, beeps: list[float] | None = None,
-                 reconnect_grace: float = 10.0) -> None:
+                 reconnect_grace: float = 10.0, k2: bool = False, k2_set: dict | None = None) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     safe = "".join(c if c.isalnum() or c in "-_" else "-" for c in label) or "session"
@@ -153,6 +161,8 @@ async def record(label: str, out_dir: Path, target: str | None, autooff: int,
     meta = {"type": "meta", "label": label, "started": datetime.now().isoformat(timespec="seconds")}
     if beeps:
         meta["beeps"] = sorted(beeps)
+    if k2:
+        meta["k2"] = True
     rec.write(meta)
     print(f"Recording to {path}\nEnter = add mark (optional text), Ctrl+C = stop.\n")
 
@@ -175,10 +185,18 @@ async def record(label: str, out_dir: Path, target: str | None, autooff: int,
     # so the whole session runs as one task that is cancelled on stop.
     session = asyncio.create_task(sessions(rec, target, autooff, reconnect_grace))
     stopper = asyncio.create_task(stop.wait())
+    machine = None
+    if k2:
+        from ikape_k2.follow import follow
+        machine = asyncio.create_task(follow(rec.write, rec.t, k2_set, say=lambda s: print(f"\n  {s}")))
     await asyncio.wait([session, stopper], return_when=asyncio.FIRST_COMPLETED)
     session.cancel()
+    tasks = [session]
+    if machine:
+        machine.cancel()
+        tasks.append(machine)
     # Let BleakClient disconnect cleanly, but never hang on it.
-    await asyncio.wait([session], timeout=STOP_TIMEOUT)
+    await asyncio.wait(tasks, timeout=STOP_TIMEOUT)
 
     rec.f.close()
     print(f"\nSaved {path}")

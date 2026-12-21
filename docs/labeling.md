@@ -81,10 +81,15 @@ The last line of every labeled file is one `{"type": "brew", ...}` object (repla
 - `pump_main` metrics (espresso), computed the same way every time: 1-s weight differences from
   `pump_main.t0 + 1` to `pump_main.t1 - 1`; `cv_pct` = population SD / mean; halves of that list.
   Pour-over: leave out until a metric is agreed.
-- `machine_log` (espresso, optional): when `k2 status -s N` ran next to the recording, the machine's
-  state times in recording `t` (wall clock aligned to `meta.started`, ±1 s): `unplugged`, `heating_from`,
-  `brewing` [start, end], temperatures, `pump_inferred` phases and `cup_lag_s`. Phases are inferred from
-  the end of `brewing` and the machine settings; the machine does not report them.
+- Machine (espresso): recordings made with `--k2` carry `k2_settings` and `k2` state lines on the
+  recording clock. Then the brew line's `pump_flow`, `preinfusion_s`, `extraction_s`, `temp_c` come
+  from the last `k2_settings` before `brewing` (not from memory), `pump_stop` is put at the end of
+  `brewing` (`note`: "machine log"), and the cup lag (first_drop minus inferred pump start, pump_stop
+  to the end of the flow) goes into the brew line as `cup_lag_s`. `machine_log` in the brew line is
+  only for older recordings, where `k2 status -s N` ran next to the recording (wall clock aligned to
+  `meta.started`, ±1 s): `unplugged`, `heating_from`, `brewing` [start, end], temperatures,
+  `pump_inferred` phases and `cup_lag_s`. Phases are inferred from the end of `brewing` and the
+  machine settings either way; the machine does not report them.
 
 ## Analysis to keep doing
 

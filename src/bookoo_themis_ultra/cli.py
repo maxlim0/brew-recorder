@@ -234,6 +234,12 @@ def main() -> None:
                    help="pour signals: seconds on the scale timer, e.g. 25,55,90 (one beep each)")
     r.add_argument("--reconnect-grace", type=float, default=10.0,
                    help="after a disconnect, stop if the scale is not back in this many seconds (0 = never stop)")
+    r.add_argument("--k2", action="store_true",
+                   help="also follow the iKape K2 espresso machine: settings and state into the same file (read-only)")
+    r.add_argument("--k2-set", metavar="temp=92,flow=3,...",
+                   help="change machine settings once at its first connection (temp, flow, soak, pause, extraction); "
+                        "needs --yes, implies --k2")
+    r.add_argument("--yes", action="store_true", help="owner's yes for --k2-set")
     cmds = {
         "info": ("firmware version and serial", None),
         "tare": ("tare", None),
@@ -264,6 +270,15 @@ def main() -> None:
         table = p.MODES_V3 if a.v3 else p.MODES_V4
         if a.value not in table:
             ap.error(f"mode {a.value!r} needs {'--v3' if a.value == 'auto' else 'firmware V4 (drop --v3)'}")
+    k2_set = None
+    if a.cmd == "record" and a.k2_set:
+        from ikape_k2.cli import parse_settings
+        try:
+            k2_set = parse_settings(a.k2_set)
+        except ValueError as e:
+            ap.error(str(e))
+        if not a.yes:
+            ap.error("--k2-set changes the machine: add --yes")
     if a.cmd == "powder" and not 0.1 <= a.value <= 999.9:
         ap.error("powder must be 0.1-999.9 g")
     try:
@@ -277,7 +292,8 @@ def main() -> None:
             from pathlib import Path
             from .record import record
             asyncio.run(record(a.label, Path(a.out), a.target, a.autooff, show_plot=not a.no_plot,
-                               beeps=a.beeps, reconnect_grace=a.reconnect_grace))
+                               beeps=a.beeps, reconnect_grace=a.reconnect_grace,
+                               k2=a.k2 or bool(k2_set), k2_set=k2_set))
         elif a.cmd == "plot":
             from pathlib import Path
             from .plot import plot

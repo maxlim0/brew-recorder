@@ -70,6 +70,17 @@ Never put the machine's BLE address or serial number (in the `0x08` reply) into 
   next 48 s (recording `recordings/LaCava Black Art/espresso/2026-12-21_15-55-52_espresso-blackart.jsonl`,
   `machine_log` in its brew line). Pump phases are inferred from the end of `brewing`, not reported.
 - Holding the link blocks the phone app; status reading does not disturb a brew started by the button.
+- **Drowsy state (18:02–18:12, about 2 h after the last use, button not pressed).** It advertised but did
+  not answer the clock sync (`k2 status`, `bookoo record --k2`), while the phone app could connect. Then a
+  probe took the link the moment the app let go and sent the app's exact connect burst (300 ms after
+  notify-on, 40 ms gaps, `0x04 0x15 0x17 0x24 0x08 0x06[0] 0x00`) every 3 s for 60 s. In 60 s it got
+  5 notifications: one whole status at 7 s (battery 85 %, 28 °C, standby), then `0x17`, `0x24` twice and
+  the first `0x08` fragment, **each cut to 8 bytes** (LEN said 17, 11, 20). No clock ack, no status push.
+  So the controller answers late and its replies are cut; the app gets no more than we do. This is the
+  likely cause of the app losing its Pro fields (a cut `0x17`, inferred). In this state settings cannot be
+  read or set: wake it with the button. The decoder now resyncs after a cut frame instead of losing the next one.
+- `bookoo record --k2` (src/ikape_k2/follow.py) now does this logging in the recorder itself: settings at
+  connect and state changes on the recording clock, no wall-clock alignment needed.
 
 ## Not tried yet
 

@@ -5,7 +5,9 @@ events (`label` lines appended after the brew) are drawn as bands or lines with
 their names; `mark` lines (Enter during recording) as dashed lines. Drag to zoom,
 double-click to reset, hover for values. A selector (and the left/right arrow keys)
 switches between recordings: all `*.jsonl` under the same `recordings/` folder are
-embedded. No dependencies: the page carries its data and script and works offline.
+embedded. Recordings made with `--k2` also get a machine strip above the weight: heat-up,
+pre-infusion, pause and pump (inferred backwards from the end of `brewing` and the machine
+settings), and a dashed line at the pump stop through both panels. No dependencies: the page carries its data and script and works offline.
 """
 from __future__ import annotations
 
@@ -16,7 +18,7 @@ from pathlib import Path
 
 
 def load(path: Path) -> dict:
-    w, labels, marks, meta = [], [], [], {}
+    w, labels, marks, meta, k2, k2s = [], [], [], {}, [], []
     for line in path.read_text().splitlines():
         try:
             o = json.loads(line)
@@ -29,9 +31,13 @@ def load(path: Path) -> dict:
             labels.append(o)
         elif kind == "mark":
             marks.append(o)
+        elif kind == "k2":
+            k2.append([o["t"], o["state"], o.get("temp_c")])
+        elif kind == "k2_settings":
+            k2s.append({k: v for k, v in o.items() if k != "type"})
         elif kind == "meta" and not meta:
             meta = o
-    return {"w": w, "labels": labels, "marks": marks, "meta": meta}
+    return {"w": w, "labels": labels, "marks": marks, "meta": meta, "k2": k2, "k2s": k2s}
 
 
 def recordings_root(path: Path) -> Path:
@@ -107,6 +113,10 @@ TEMPLATE = r"""<!DOCTYPE html>
   --event-band: rgba(0, 0, 0, 0.05);
   --event-line: #9a9a9a;
   --key-line: #f47230;
+  --k2-heat: rgba(0, 0, 0, 0.08);
+  --k2-soak: rgba(244, 114, 48, 0.22);
+  --k2-pause: rgba(244, 114, 48, 0.10);
+  --k2-pump: rgba(244, 114, 48, 0.45);
 }
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) .viz-root {
@@ -122,6 +132,10 @@ TEMPLATE = r"""<!DOCTYPE html>
     --event-band: rgba(255, 255, 255, 0.06);
     --event-line: #6f6f6f;
     --key-line: #e76624;
+    --k2-heat: rgba(255, 255, 255, 0.10);
+    --k2-soak: rgba(231, 102, 36, 0.28);
+    --k2-pause: rgba(231, 102, 36, 0.13);
+    --k2-pump: rgba(231, 102, 36, 0.55);
   }
 }
 html, body { margin: 0; background: var(--surface-1); }
@@ -174,7 +188,7 @@ const SVGNS = "http://www.w3.org/2000/svg";
 const svg = document.getElementById("chart");
 const tip = document.getElementById("tip");
 const pick = document.getElementById("pick");
-let D, W, T, T0, cupOff, full, views, view, buttons, idx;
+let D, W, T, T0, cupOff, full, views, view, buttons, idx, K2;
 
 // ---- recording selector -----------------------------------------------------
 const nice = s => s.replace("T", " ").slice(0, 16);
@@ -208,7 +222,10 @@ function select(i) {
   const title = [D.lot, D.method].filter(Boolean).join(" / ") || D.label;
   document.title = title + " — " + nice(D.started);
   document.getElementById("title").textContent = title + " — " + nice(D.started);
-  document.getElementById("file").textContent = D.id;
+  K2 = machinePhases();
+  const s0 = K2.settings;
+  document.getElementById("file").textContent = D.id + (s0 ? ` · K2: ${s0.temp_c} °C, flow ${s0.flow}, `
+    + `pre-infusion ${s0.soak} s, pause ${s0.pause} s` + (s0.extraction !== undefined ? `, extraction ${s0.extraction} s` : "") : "");
 
   W = D.w;                             // [t, g, flow]
   T = W.map(r => r[0]);
@@ -227,6 +244,9 @@ function select(i) {
     const ends = D.labels.filter(l => l.event === "drip_tail" || l.event === "pump_stop").map(l => l.t1);
     const end = ends.length ? Math.max(...ends) : cupOff && cupOff.t1;
     if (end) views.push(["Shot", [drop.t0 - 10, end + 5]]);
+  } else if (K2.brews.length) {        // espresso with the machine log, not labelled yet
+    const b = K2.brews[K2.brews.length - 1];
+    views.push(["Shot", [b[0] - 5, b[1] + 45]]);
   } else if (brewStart && cupOff) {    // pour-over: timer start (or first pour) to cup off
     views.push(["Brew", [brewStart.t0 - 5, cupOff.t1 + 5]]);
   }
@@ -251,6 +271,28 @@ function select(i) {
   render();
 }
 const find = ev => D.labels.find(l => l.event === ev);
+
+// ---- machine (--k2): state intervals and inferred pump phases ------------------
+function machinePhases() {
+  const k2 = D.k2 || [], ks = D.k2s || [], end = D.w.length ? D.w[D.w.length - 1][0] : 0;
+  const segs = [], brews = [], stops = [];
+  const settingsAt = t => { let s = null; for (const x of ks) if (x.t <= t) s = x; return s || ks[0] || null; };
+  k2.forEach(([t, state], i) => {
+    const t1 = i + 1 < k2.length ? k2[i + 1][0] : end;
+    if (state === "standby" || t1 <= t) return;
+    if (state !== "brewing") { segs.push([t, t1, state, "var(--k2-heat)"]); return; }
+    brews.push([t, t1]);
+    stops.push(t1);
+    const s = settingsAt(t);
+    if (!s || s.extraction === undefined) { segs.push([t, t1, "brewing", "var(--k2-heat)"]); return; }
+    const main = Math.max(0, s.extraction - s.soak - s.pause);
+    const p2 = Math.max(t, t1 - main), p1 = Math.max(t, p2 - s.pause), p0 = Math.max(t, p1 - s.soak);
+    for (const seg of [[t, p0, "heat-up", "var(--k2-heat)"], [p0, p1, "pre-infusion", "var(--k2-soak)"],
+                       [p1, p2, "pause", "var(--k2-pause)"], [p2, t1, "pump", "var(--k2-pump)"]])
+      if (seg[1] > seg[0]) segs.push(seg);
+  });
+  return { segs, brews, stops, settings: ks.length ? settingsAt(brews.length ? brews[brews.length - 1][0] : end) : null };
+}
 
 // ---- helpers ----------------------------------------------------------------
 const el = (name, attrs, parent) => {
@@ -319,7 +361,8 @@ function render() {
     return { l, text, r };
   });
   const marks = D.marks.filter(m => m.t >= view[0] && m.t <= view[1]);
-  const labelH = 15, top = 8 + Math.max(1, rows.length) * labelH + 6;
+  const labelH = 15, stripH = K2.segs.length ? 18 : 0;
+  const yS0 = 8 + Math.max(1, rows.length) * labelH + 6, top = yS0 + stripH + (stripH ? 4 : 0);
   const hW = 300, hF = 150, gap = 34;
   const yW0 = top, yF0 = top + hW + gap, bottom = yF0 + hF;
   const height = bottom + 34;
@@ -332,7 +375,11 @@ function render() {
   // weight: full visible range; flow: robust range (jumps from lifting things are hundreds of g/s)
   // lifting the cup at the end drops the weight by hundreds of grams: keep it out of the scale
   // (still drawn, clipped) unless the view is only that part
-  const scaleSet = cupOff ? vis.filter(r => r[0] < cupOff.t0) : vis;
+  // (the scale itself lifted after the shot, scale_moved, the same)
+  const drop0 = find("first_drop");
+  const lifts = D.labels.filter(l => l.event === "scale_moved" && drop0 && l.t0 > drop0.t0).map(l => l.t0);
+  const cut = Math.min(cupOff ? cupOff.t0 : Infinity, ...lifts);
+  const scaleSet = vis.filter(r => r[0] < cut);
   const gs = (scaleSet.length > 10 ? scaleSet : vis).map(r => r[1]);
   let gLo = Math.min(...gs), gHi = Math.max(...gs);
   const gPad = (gHi - gLo) * 0.05 || 1; gLo -= gPad; gHi += gPad;
@@ -382,6 +429,18 @@ function render() {
     el("line", { x1: lx, x2: lx, y1: ly + 3, y2: yW0, stroke: "var(--grid)" }, evG);
     el("text", { x: lx + 2, y: ly }, evG).textContent = text;
   }
+  // machine strip + pump stop
+  for (const [a, b, name, fill] of K2.segs) {
+    if (b < view[0] || a > view[1]) continue;
+    const xa = x(a), w = Math.max(1, x(b) - xa);
+    el("rect", { x: xa, y: yS0, width: w, height: stripH, fill }, evG);
+    if (w > name.length * 6.2 + 6) el("text", { x: xa + 3, y: yS0 + 13 }, evG).textContent = name;
+  }
+  for (const t of K2.stops) {
+    if (t < view[0] || t > view[1]) continue;
+    for (const [y0, h] of [[yW0, hW], [yF0, hF]])
+      el("line", { x1: x(t), x2: x(t), y1: y0, y2: y0 + h, stroke: "var(--key-line)", "stroke-width": 1.5, "stroke-dasharray": "5 3" }, evG);
+  }
   for (const m of marks) {
     for (const [y0, h] of [[yW0, hW], [yF0, hF]])
       el("line", { x1: x(m.t), x2: x(m.t), y1: y0, y2: y0 + h, stroke: "var(--event-line)", "stroke-dasharray": "3 3" }, evG);
@@ -415,7 +474,8 @@ function render() {
     el("circle", { class: "hv", cx: xr, cy: yW(r[1]), r: 4, fill: "var(--series-1)", stroke: "var(--surface-1)", "stroke-width": 2 }, hover);
     if (r[2] >= fLo && r[2] <= fHi)
       el("circle", { class: "hv", cx: xr, cy: yF(r[2]), r: 4, fill: "var(--series-1)", stroke: "var(--surface-1)", "stroke-width": 2 }, hover);
-    const here = D.labels.filter(l => l.t0 - 0.3 <= r[0] && r[0] <= l.t1 + 0.3).map(labelText);
+    const here = D.labels.filter(l => l.t0 - 0.3 <= r[0] && r[0] <= l.t1 + 0.3).map(labelText)
+      .concat(K2.segs.filter(([a, b]) => a <= r[0] && r[0] < b).map(sg => "K2 " + sg[2]));
     tip.innerHTML = `<b>${clock(r[0])}</b>${T0 !== null ? ` <span style="color:var(--text-secondary)">(rec ${r[0].toFixed(1)} s)</span>` : ""}<br>`
       + `weight <b>${r[1].toFixed(1)} g</b><br>flow <b>${r[2].toFixed(2)} g/s</b>`
       + (here.length ? "<br>" + here.join(", ") : "");

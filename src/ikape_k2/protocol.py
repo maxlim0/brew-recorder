@@ -132,7 +132,8 @@ def decode_frame(f: bytes) -> Reply:
 
 
 class Decoder:
-    """Reassembles machine -> phone frames from notifications; bad checksums are dropped."""
+    """Reassembles machine -> phone frames from notifications; bad checksums are dropped, and the
+    decoder resyncs on the next header (a drowsy machine sends replies cut short)."""
 
     def __init__(self) -> None:
         self.buf = bytearray()
@@ -152,9 +153,11 @@ class Decoder:
             if len(self.buf) < n:
                 return out
             f = bytes(self.buf[:n])
-            del self.buf[:n]
             if (sum(f) - f[3]) & 0xFF == f[3]:
+                del self.buf[:n]
                 out.append(decode_frame(f))
+            else:  # a cut frame swallowed the start of the next one: resync after its header
+                del self.buf[0]
 
 
 if __name__ == "__main__":  # self-check against upstream test vectors and live K2 replies
@@ -173,4 +176,7 @@ if __name__ == "__main__":  # self-check against upstream test vectors and live 
     assert got[1].fields["preset_c"] == 95
     assert got[2].fields["extraction"] == 250 and got[2].fields["soak_range"] == (0, 10)
     assert Decoder().feed(bytes.fromhex("7E 00 0B 03 00 01 45 02 31 00 00")) == []  # bad checksum
+    # drowsy machine (2026-12-21 18:10): replies cut to 8 bytes; the next whole frame must still decode
+    cut = bytes.fromhex("7E 00 11 1D 17 03 08 00") + bytes.fromhex("7E 00 0B 02 00 01 45 02 31 00 00")
+    assert [r.cmd for r in Decoder().feed(cut)] == [0x00]
     print("ok")

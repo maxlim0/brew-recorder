@@ -44,7 +44,7 @@ class Machine:
         await self.c.start_notify(k.NOTIFY_UUID, self._rx)
         await asyncio.sleep(QUIET_S)
         if not await self.ask(k.set_time(datetime.now()), k.SET_TIME, tries=4, timeout=2.5):
-            raise RuntimeError("the machine does not answer (is the phone app connected?)")
+            raise RuntimeError("the machine does not answer (asleep, or the phone app connected)")
 
     async def ask(self, pkt: bytes, cmd: int, tries: int = 4, timeout: float = 1.5) -> k.Reply | None:
         """Send and wait for the reply with the same opcode; resend on silence."""
@@ -67,11 +67,71 @@ class Machine:
             raise RuntimeError("no reply to the settings query")
         return t.fields, p.fields
 
+    async def apply(self, want: dict, t: dict, p: dict) -> tuple[dict, dict, list[str]]:
+        """Send the settings in `want` (keys temp, flow, soak, pause, extraction; None = keep), read
+        them back. `t`, `p` are the current settings: unchanged fields are copied from them, ranges
+        checked against them (ValueError before anything is sent). Returns new t, p and what the
+        machine did not take."""
+        want = {n: v for n, v in want.items() if v is not None}
+        check(want, t, p)
+        if "temp" in want:
+            await self.c.write_gatt_char(k.WRITE_UUID, k.set_temp(want["temp"]), response=False)
+            await asyncio.sleep(0.3)
+        if want.keys() - {"temp"}:
+            ext = want.get("extraction", p.get("extraction")) if "extraction" in p else None
+            pkt = k.set_params(want.get("flow", p["flow"]), want.get("soak", p["soak"]),
+                               want.get("pause", p["pause"]), ext)
+            await self.c.write_gatt_char(k.WRITE_UUID, pkt, response=False)
+            await asyncio.sleep(0.3)
+        t2, p2 = await self.settings()
+        got = {"temp": t2["preset_c"], **p2}
+        return t2, p2, [f"{n} {v} -> {got.get(n)}" for n, v in want.items() if got.get(n) != v]
+
+
+SETTINGS = ("temp", "flow", "soak", "pause", "extraction")
+
+
+def check(want: dict, t: dict, p: dict) -> None:
+    """Every value in `want` inside the range the machine reports; raises ValueError."""
+    ranges = {"temp": (t["min_c"], t["max_c"]), "flow": p.get("flow_range", (0, 2)),
+              "soak": p["soak_range"], "pause": p["pause_range"]}
+    if "extraction" in p:
+        ranges["extraction"] = p["extraction_range"]
+    for n, v in want.items():
+        if n not in ranges:
+            raise ValueError(f"{n}: the machine has no such setting")
+        lo, hi = ranges[n]
+        if not lo <= v <= hi:
+            raise ValueError(f"{n} {v} outside the machine's range {lo}-{hi}")
+
+
+def flat(t: dict, p: dict) -> dict:
+    """Settings as one flat dict: temp_c, flow, soak, pause, extraction (if the machine has it)."""
+    out = {"temp_c": t["preset_c"], "flow": p["flow"], "soak": p["soak"], "pause": p["pause"]}
+    if "extraction" in p:
+        out["extraction"] = p["extraction"]
+    return out
+
+
+def parse_settings(spec: str) -> dict:
+    """"temp=92,flow=3,soak=8" -> {"temp": 92, ...}; names from SETTINGS."""
+    out = {}
+    for part in spec.replace(" ", ",").split(","):
+        if not part:
+            continue
+        name, _, val = part.partition("=")
+        if name not in SETTINGS or not val.lstrip("-").isdigit():
+            raise ValueError(f"bad setting {part!r}: use {'=N,'.join(SETTINGS)}=N")
+        out[name] = int(val)
+    return out
+
+
+def is_machine(d, a) -> bool:
+    return (a.local_name or d.name or "").lower().startswith(k.NAME_PREFIX)
+
 
 async def connect(timeout: float = 15.0) -> BleakClient:
-    dev = await BleakScanner.find_device_by_filter(
-        lambda d, a: (a.local_name or d.name or "").lower().startswith(k.NAME_PREFIX), timeout=timeout
-    )
+    dev = await BleakScanner.find_device_by_filter(is_machine, timeout=timeout)
     if not dev:
         raise SystemExit("Machine not found: is it on and not connected to the phone?")
     return BleakClient(dev, timeout=20)
@@ -107,34 +167,12 @@ async def set_(a: argparse.Namespace) -> None:
         t, p = await m.settings()
         print("before:")
         show(t, p)
-        if a.temp is not None:
-            lo, hi = t["min_c"], t["max_c"]
-            if not lo <= a.temp <= hi:
-                raise SystemExit(f"temp {a.temp} outside the machine's range {lo}-{hi}")
-            await m.c.write_gatt_char(k.WRITE_UUID, k.set_temp(a.temp), response=False)
-            await asyncio.sleep(0.3)
-        if any(v is not None for v in (a.flow, a.soak, a.pause, a.extraction)):
-            flow = p["flow"] if a.flow is None else a.flow
-            soak = p["soak"] if a.soak is None else a.soak
-            pause = p["pause"] if a.pause is None else a.pause
-            ext = p.get("extraction") if a.extraction is None else a.extraction
-            checks = [("flow", flow, p.get("flow_range", (0, 2))), ("pre-infusion", soak, p["soak_range"]),
-                      ("pause", pause, p["pause_range"])]
-            if "extraction" in p:
-                checks.append(("extraction", ext, p["extraction_range"]))
-            else:
-                ext = None
-            for name, v, (lo, hi) in checks:
-                if not lo <= v <= hi:
-                    raise SystemExit(f"{name} {v} outside the machine's range {lo}-{hi}")
-            await m.c.write_gatt_char(k.WRITE_UUID, k.set_params(flow, soak, pause, ext), response=False)
-            await asyncio.sleep(0.3)
-        t2, p2 = await m.settings()
+        try:
+            t2, p2, bad = await m.apply({n: getattr(a, n) for n in SETTINGS}, t, p)
+        except ValueError as e:
+            raise SystemExit(str(e))
         print("after:")
         show(t2, p2)
-        want = {"preset_c": a.temp, "flow": a.flow, "soak": a.soak, "pause": a.pause, "extraction": a.extraction}
-        got = {**t2, **p2}
-        bad = [f"{n} {v} -> {got.get(n)}" for n, v in want.items() if v is not None and got.get(n) != v]
         print("NOT ACCEPTED: " + ", ".join(bad) if bad else "accepted")
 
 

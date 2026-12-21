@@ -21,6 +21,7 @@ uv run bookoo watch    # live weight / flow / timer
 uv run bookoo probe    # dump GATT table + raw packets (debugging)
 uv run bookoo record v60   # record a brew to recordings/*.jsonl (Ctrl+C to stop, then the viewer opens)
 uv run bookoo record v60 --beeps 25,55,1:30   # plus one beep when the scale timer passes each pour time
+uv run bookoo record espresso --k2   # espresso: also the K2 machine's settings and states, same file
 uv run bookoo plot     # brew viewer: weight + flow + labelled events, all recordings, offline HTML
 uv run bookoo info     # firmware version and serial
 ```
@@ -62,6 +63,21 @@ Close the HappyGo app first: the machine accepts one BLE connection. `set` and `
 pump: check water, portafilter and cup before adding `--yes`. `set` of the work parameters is verified on
 the K2 Pro (2026-12-21); temperature set and start/stop are not yet. If the machine is not found, press its
 button: it sleeps with the radio off.
+
+Next to a scale recording (optional, the scale part works the same without the machine):
+
+```sh
+uv run bookoo record espresso --k2     # machine settings at connect + every state change (read-only)
+uv run bookoo record espresso --k2-set flow=3,soak=8,pause=8,extraction=40 --yes   # change, then record
+```
+
+The machine lines go into the same JSONL on the same clock (format in `src/ikape_k2/follow.py`).
+The viewer draws a strip above the weight (heat-up, pre-infusion, pause, pump, inferred backwards
+from the end of `brewing`) and a dashed line at the pump stop. If the machine is asleep or drops,
+the recording goes on and keeps looking for it; only the scale switched off stops the recording.
+`--k2-set` is sent once, on the first connection, and read back (`k2_set` line: accepted or not).
+While the recording holds the machine the phone app cannot connect: change settings before, or
+with `--k2-set`.
 
 ## Run with Docker (Linux only)
 
