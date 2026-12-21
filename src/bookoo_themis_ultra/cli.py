@@ -196,6 +196,18 @@ def _range(lo: int, hi: int):
     return conv
 
 
+def _offsets(v: str) -> list[float]:
+    """"25,55,1:30" -> [25.0, 55.0, 90.0]; m:ss allowed."""
+    out = []
+    for x in filter(None, (s.strip() for s in v.split(","))):
+        try:
+            m, _, sec = x.rpartition(":")
+            out.append(int(m or 0) * 60 + float(sec))
+        except ValueError:
+            raise argparse.ArgumentTypeError(f"bad offset {x!r}: use seconds or m:ss")
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(prog="bookoo", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -218,6 +230,10 @@ def main() -> None:
     r.add_argument("--autooff", type=_range(5, 30), default=30, help="auto-off minutes during recording")
     r.add_argument("--target", help=target_help)
     r.add_argument("--no-plot", action="store_true", help="do not open the brew viewer after the stop")
+    r.add_argument("--beeps", type=_offsets, default=[],
+                   help="pour signals: seconds on the scale timer, e.g. 25,55,90 (one beep each)")
+    r.add_argument("--reconnect-grace", type=float, default=10.0,
+                   help="after a disconnect, stop if the scale is not back in this many seconds (0 = never stop)")
     cmds = {
         "info": ("firmware version and serial", None),
         "tare": ("tare", None),
@@ -260,7 +276,8 @@ def main() -> None:
         elif a.cmd == "record":
             from pathlib import Path
             from .record import record
-            asyncio.run(record(a.label, Path(a.out), a.target, a.autooff, show_plot=not a.no_plot))
+            asyncio.run(record(a.label, Path(a.out), a.target, a.autooff, show_plot=not a.no_plot,
+                               beeps=a.beeps, reconnect_grace=a.reconnect_grace))
         elif a.cmd == "plot":
             from pathlib import Path
             from .plot import plot

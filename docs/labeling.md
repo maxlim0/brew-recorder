@@ -46,7 +46,8 @@ Prep (all methods):
 Pour-over (V60 and similar):
 - `cup_on`, `dripper_on`, `filter_on`, `grounds_in`, `brush` (grinder leftovers), `level_bed`
 - `pour` with `n`, `g_to`, `note: "bloom"` for the first one
-- `cup_off`: cup (and dripper) lifted = end of the brew
+- `dripper_off`: dripper with filter and wet grounds lifted alone, before the cup = drawdown finished; `g` minus dripper, filter and dose = water retained in the bed
+- `cup_off`: cup (and dripper) lifted = end of the brew. When the dripper came off first, the cup drop minus the cup weight = coffee in the cup
 
 Espresso:
 - `cup_on`: espresso cup put on the scale

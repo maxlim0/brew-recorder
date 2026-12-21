@@ -20,6 +20,7 @@ uv run bookoo scan     # find the scale
 uv run bookoo watch    # live weight / flow / timer
 uv run bookoo probe    # dump GATT table + raw packets (debugging)
 uv run bookoo record v60   # record a brew to recordings/*.jsonl (Ctrl+C to stop, then the viewer opens)
+uv run bookoo record v60 --beeps 25,55,1:30   # plus one beep when the scale timer passes each pour time
 uv run bookoo plot     # brew viewer: weight + flow + labelled events, all recordings, offline HTML
 uv run bookoo info     # firmware version and serial
 ```
@@ -40,6 +41,9 @@ bookoo beep 0-3 | autooff 5-30 | smoothing on|off
 
 Tested on firmware V3.1.0 and V4.0.5. V3 and V4 use different mode formats;
 see [docs/protocol-notes.md](docs/protocol-notes.md).
+
+Recording also stops by itself when the scale is switched off: after a disconnect it waits
+`--reconnect-grace` seconds (default 10) for the scale to come back.
 
 Disconnect the BOOKOO phone app first: the scale accepts one BLE connection.
 On macOS the terminal needs Bluetooth permission

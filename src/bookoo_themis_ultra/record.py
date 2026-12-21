@@ -10,6 +10,7 @@ One JSON object per line (JSONL):
   {"type": "raw", "t": ..., "hex": "..."}       anything not decoded
   {"type": "mark", "t": ..., "text": "..."}     Enter in the terminal (optional)
   {"type": "conn", "t": ..., "state": "connected" | "disconnected", "device": "BOOKOO_SC_U"}
+  {"type": "beep", "t": ..., "at": 25.0, "ms": 25100}   pour signal sent (--beeps)
 
 Nothing that identifies the scale or its owner is written (no serial number, no
 BLE address, the per-unit suffix of the BLE name is cut off): recordings are
@@ -20,6 +21,17 @@ the scale timer is stopped or reset. Stop with Ctrl+C (or SIGTERM) at any moment
 also while scanning or reconnecting; a second Ctrl+C exits without waiting for
 the BLE disconnect. After the stop the brew viewer (`bookoo plot`) opens on this
 recording; `--no-plot` turns that off.
+
+The scale switched off also stops the recording: after a disconnect the recorder
+looks for the scale for `--reconnect-grace` seconds (default 10) and stops if it
+does not come back (0 = keep reconnecting forever). A dropped link that recovers
+within the grace keeps recording into the same file.
+
+Pour signals (`--beeps 25,55,90`): one beep when the scale timer passes each
+offset, in seconds. The timer is started on the scale by hand before the first
+pour; a timer reset arms the schedule again. The beep is the beep volume command
+with the volume the scale already reports, so nothing changes on the scale
+(docs/protocol-notes.md, "Audible signal"); at volume 0 it is silent.
 
 On firmware V4.0.1+ a keep-awake command is sent every minute, so the scale does
 not power off in the middle of a long session.
@@ -47,8 +59,12 @@ def model_name(name: str | None) -> str:
 
 
 class Recorder:
-    def __init__(self, path: Path, label: str):
+    def __init__(self, path: Path, label: str, beeps: list[float] | None = None):
         self.path = path
+        self.beeps = sorted(beeps or [])
+        self.prev_ms: int | None = None
+        self.volume: int | None = None
+        self.beep_q: asyncio.Queue[float] = asyncio.Queue()
         self.f = path.open("a", buffering=1)  # line-buffered: safe if killed
         self.t0 = time.monotonic()
         self.label = label
@@ -68,6 +84,12 @@ class Recorder:
         if isinstance(msg, p.Weight):
             self.write({"type": "w", "t": t, "ms": msg.ms, "g": msg.grams,
                         "flow": msg.flow, "bat": msg.battery})
+            self.volume = msg.beep
+            if self.prev_ms is not None:
+                for at in self.beeps:  # timer crossed an offset (a reset drops ms to 0 and re-arms)
+                    if self.prev_ms < at * 1000 <= msg.ms:
+                        self.beep_q.put_nowait(at)
+            self.prev_ms = msg.ms
             line = f"{t:8.1f}s  {msg.grams:8.2f} g  {msg.flow:7.2f} g/s  timer {msg.ms / 1000:6.1f}s"
             if line != self.last_line:
                 print("\r" + line + "   ", end="", flush=True)
@@ -109,14 +131,29 @@ async def keep_awake(c: BleakClient, rec: Recorder) -> None:
         await asyncio.sleep(KEEP_AWAKE_EVERY)
 
 
+async def beeper(c: BleakClient, rec: Recorder) -> None:
+    """Send one beep per queued offset: beep volume set to the current volume."""
+    while True:
+        at = await rec.beep_q.get()
+        if not rec.volume:  # muted or unknown: nothing to send
+            continue
+        await c.write_gatt_char(p.COMMAND_CHAR_UUID, p.command(p.CMD_BEEP, 0, rec.volume), response=True)
+        rec.write({"type": "beep", "t": rec.t(), "at": at, "ms": rec.prev_ms})
+        print(f"\n  beep @ timer {at:g}s")
+
+
 async def record(label: str, out_dir: Path, target: str | None, autooff: int,
-                 show_plot: bool = True) -> None:
+                 show_plot: bool = True, beeps: list[float] | None = None,
+                 reconnect_grace: float = 10.0) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     safe = "".join(c if c.isalnum() or c in "-_" else "-" for c in label) or "session"
     path = out_dir / f"{stamp}_{safe}.jsonl"
-    rec = Recorder(path, label)
-    rec.write({"type": "meta", "label": label, "started": datetime.now().isoformat(timespec="seconds")})
+    rec = Recorder(path, label, beeps)
+    meta = {"type": "meta", "label": label, "started": datetime.now().isoformat(timespec="seconds")}
+    if beeps:
+        meta["beeps"] = sorted(beeps)
+    rec.write(meta)
     print(f"Recording to {path}\nEnter = add mark (optional text), Ctrl+C = stop.\n")
 
     stop = asyncio.Event()
@@ -136,7 +173,7 @@ async def record(label: str, out_dir: Path, target: str | None, autooff: int,
 
     # Scanning, connecting and reconnect pauses do not watch `stop` themselves,
     # so the whole session runs as one task that is cancelled on stop.
-    session = asyncio.create_task(sessions(rec, target, autooff))
+    session = asyncio.create_task(sessions(rec, target, autooff, reconnect_grace))
     stopper = asyncio.create_task(stop.wait())
     await asyncio.wait([session, stopper], return_when=asyncio.FIRST_COMPLETED)
     session.cancel()
@@ -156,16 +193,32 @@ async def record(label: str, out_dir: Path, target: str | None, autooff: int,
 STOP_TIMEOUT = 5  # seconds
 
 
-async def sessions(rec: Recorder, target: str | None, autooff: int) -> None:
-    """Find the scale, record until it disconnects, repeat. Runs until cancelled."""
+async def sessions(rec: Recorder, target: str | None, autooff: int,
+                   reconnect_grace: float = 10.0) -> None:
+    """Find the scale, record until it disconnects, repeat.
+
+    Before the first connection it keeps looking. After a disconnect it looks for
+    `reconnect_grace` seconds and returns (= stop) if the scale is gone, i.e.
+    switched off. reconnect_grace 0: keep looking until cancelled.
+    """
+    connected_once = False
     while True:
-        dev = await find(target)
+        if connected_once and reconnect_grace > 0:
+            dev = await find(target, timeout=reconnect_grace)
+            if not dev:
+                print(f"\nscale gone for {reconnect_grace:g}s (switched off): stop")
+                rec.write({"type": "conn", "t": rec.t(), "state": "gone"})
+                return
+        else:
+            dev = await find(target)
         if not dev:
             print("scale not found, retrying...")
             continue
         disconnected = asyncio.Event()
         try:
             async with BleakClient(dev, disconnected_callback=lambda _: disconnected.set()) as c:
+                connected_once = True
+                rec.prev_ms = None  # do not beep for offsets passed while disconnected
                 rec.write({"type": "conn", "t": rec.t(), "state": "connected", "device": model_name(dev.name)})
                 print(f"connected to {dev.name}")
                 await c.start_notify(p.WEIGHT_CHAR_UUID, rec.on_packet)
@@ -173,11 +226,13 @@ async def sessions(rec: Recorder, target: str | None, autooff: int) -> None:
                 for pkt in (p.command(p.CMD_FIRMWARE_VERSION), p.command(p.CMD_AUTO_OFF, 0, autooff)):
                     await c.write_gatt_char(p.COMMAND_CHAR_UUID, pkt, response=True)
                 ka = asyncio.create_task(keep_awake(c, rec))
+                bp = asyncio.create_task(beeper(c, rec))
                 dc = asyncio.create_task(disconnected.wait())
                 try:
-                    await asyncio.wait([ka, dc], return_when=asyncio.FIRST_COMPLETED)
+                    await asyncio.wait([ka, bp, dc], return_when=asyncio.FIRST_COMPLETED)
                 finally:
                     ka.cancel()
+                    bp.cancel()
                     dc.cancel()
         except Exception as e:  # BLE hiccups: log and reconnect
             print(f"\nBLE error: {e}")
