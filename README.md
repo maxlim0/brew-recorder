@@ -59,8 +59,9 @@ uv run k2 stop
 ```
 
 Close the HappyGo app first: the machine accepts one BLE connection. `set` and `start` heat or
-pump: check water, portafilter and cup before adding `--yes`. Sets and start/stop are not yet
-verified on the K2 Pro.
+pump: check water, portafilter and cup before adding `--yes`. `set` of the work parameters is verified on
+the K2 Pro (2026-12-21); temperature set and start/stop are not yet. If the machine is not found, press its
+button: it sleeps with the radio off.
 
 ## Run with Docker (Linux only)
 

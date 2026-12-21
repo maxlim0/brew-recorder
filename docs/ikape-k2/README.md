@@ -51,7 +51,27 @@ Never put the machine's BLE address or serial number (in the `0x08` reply) into 
 - Next step: record what the phone app sends (Android HCI snoop log with the HappyGo app, which
   CERA+ names for Android) and compare with our sequence.
 
+## Session 2026-12-21 (verified on hardware, K2 Pro)
+
+- **Woke by the button.** Before: not even advertising (a 15 s scan of all BLE devices did not list it).
+  After the owner pressed the machine's button it answered at once, every time that day.
+- **`0x15` temperature reply works on the Pro**: preset 92 °C, range 38–96 °C.
+- **`0x18` set params works**: `k2 set --extraction 40 --yes` sent the 4-byte form (flow, pre-infusion,
+  pause unchanged from the `0x17` read), read back extraction 40; the phone app showed 40 too.
+- **Phone app lost its Pro fields** (extraction and the numeric flow) once, when it connected right
+  after our `k2 status`. Our session had just read a full 12-byte `0x17`. The app shows those fields
+  only when its own `0x17` reply carries them, so it most likely got no or a cut reply (inferred). Closing
+  and reopening the app brought them back. While the fields are missing, do not save in the app: it
+  would send the 3-byte form with flow on the 0–2 scale.
+- **State during a brew (`k2 status -s 600` logged at 1 Hz next to a scale recording)**: unplugging
+  shows `charging=False`; the water heats while the state is still `standby`; `brewing` starts at about
+  86 °C and lasts heat-up + extraction (55 s with extraction 40: ≈12–15 s to reach 92 °C, then 8 + 8 + 24 s);
+  then `standby`. The coffee at the cup lagged the pump by ≈5 s at both ends, and ≈9 g more dripped in the
+  next 48 s (recording `recordings/LaCava Black Art/espresso/2026-12-21_15-55-52_espresso-blackart.jsonl`,
+  `machine_log` in its brew line). Pump phases are inferred from the end of `brewing`, not reported.
+- Holding the link blocks the phone app; status reading does not disturb a brew started by the button.
+
 ## Not tried yet
 
-- `0x15` temperature reply on the Pro, `0x08` device info, `0x16` / `0x18` sets, `0x02` start/stop.
+- `0x08` device info, `0x16` temperature set, `0x02` start/stop.
   Writes are dropped while the pump runs on the K2: always read back.

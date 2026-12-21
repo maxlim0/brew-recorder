@@ -81,6 +81,10 @@ The last line of every labeled file is one `{"type": "brew", ...}` object (repla
 - `pump_main` metrics (espresso), computed the same way every time: 1-s weight differences from
   `pump_main.t0 + 1` to `pump_main.t1 - 1`; `cv_pct` = population SD / mean; halves of that list.
   Pour-over: leave out until a metric is agreed.
+- `machine_log` (espresso, optional): when `k2 status -s N` ran next to the recording, the machine's
+  state times in recording `t` (wall clock aligned to `meta.started`, ±1 s): `unplugged`, `heating_from`,
+  `brewing` [start, end], temperatures, `pump_inferred` phases and `cup_lag_s`. Phases are inferred from
+  the end of `brewing` and the machine settings; the machine does not report them.
 
 ## Analysis to keep doing
 

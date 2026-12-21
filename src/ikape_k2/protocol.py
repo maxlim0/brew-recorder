@@ -2,8 +2,8 @@
 
 Written from SproControl's recovered protocol (MIT, unchanged copies in docs/ikape-k2/sprocontrol-*):
 upstream verified it on an iKape K2. On our K2 Pro the clock, status and work-parameter replies were
-seen and decoded on 2026-12-20 (flow range 1-15); the machine does not always answer, and sets and
-start/stop are untested (docs/ikape-k2/README.md).
+seen and decoded on 2026-12-20 (flow range 1-15), the temperature reply and the 4-byte SET_PARAMS on
+2026-12-21; it answers after its button wakes it. SET_TEMP and start/stop are untested (docs/ikape-k2/README.md).
 
 Frame to the machine, written to FFF2 without response:
     7F LEN_HI LEN_LO CHK CMD DATA...    LEN = len(DATA) + 5, CHK = sum of all other bytes & 0xFF
