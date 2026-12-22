@@ -378,12 +378,15 @@ function render() {
   // (the scale itself lifted after the shot, scale_moved, the same)
   const drop0 = find("first_drop");
   const lifts = D.labels.filter(l => l.event === "scale_moved" && drop0 && l.t0 > drop0.t0).map(l => l.t0);
-  const cut = Math.min(cupOff ? cupOff.t0 : Infinity, ...lifts);
+  // the first cup_off after the first drop ends the shot (later ones are the drink, with add-ins)
+  const shotOff = drop0 && D.labels.find(l => l.event === "cup_off" && l.t0 > drop0.t0);
+  const off = shotOff || cupOff;
+  const cut = Math.min(off ? off.t0 : Infinity, ...lifts);
   const scaleSet = vis.filter(r => r[0] < cut);
   const gs = (scaleSet.length > 10 ? scaleSet : vis).map(r => r[1]);
   let gLo = Math.min(...gs), gHi = Math.max(...gs);
   const gPad = (gHi - gLo) * 0.05 || 1; gLo -= gPad; gHi += gPad;
-  const fl = vis.map(r => r[2]).sort((a, b) => a - b);
+  const fl = (scaleSet.length > 10 ? scaleSet : vis).map(r => r[2]).sort((a, b) => a - b);
   let fLo = Math.min(0, quantile(fl, 0.01)), fHi = Math.max(1, quantile(fl, 0.99));
   const fPad = (fHi - fLo) * 0.08; fLo -= fPad; fHi += fPad;
   const yW = g => yW0 + (gHi - g) / (gHi - gLo) * hW;

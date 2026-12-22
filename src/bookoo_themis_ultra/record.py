@@ -190,6 +190,8 @@ async def record(label: str, out_dir: Path, target: str | None, autooff: int,
         from ikape_k2.follow import follow
         machine = asyncio.create_task(follow(rec.write, rec.t, k2_set, say=lambda s: print(f"\n  {s}")))
     await asyncio.wait([session, stopper], return_when=asyncio.FIRST_COMPLETED)
+    if session.done() and not session.cancelled() and session.exception():
+        print(f"\nscale session failed: {session.exception()}")  # e.g. Mac Bluetooth off
     session.cancel()
     tasks = [session]
     if machine:
