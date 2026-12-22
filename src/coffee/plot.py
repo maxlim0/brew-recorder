@@ -247,8 +247,11 @@ function select(i) {
   } else if (K2.brews.length) {        // espresso with the machine log, not labelled yet
     const b = K2.brews[K2.brews.length - 1];
     views.push(["Shot", [b[0] - 5, b[1] + 45]]);
-  } else if (brewStart && cupOff) {    // pour-over: timer start (or first pour) to cup off
-    views.push(["Brew", [brewStart.t0 - 5, cupOff.t1 + 5]]);
+  } else if (brewStart) {              // pour-over: timer start (or first pour) to cup off
+    // the scale can be switched off with the cup still on: then the last dripper lift or pour ends it
+    const last = ev => D.labels.filter(l => l.event === ev && l.t0 > brewStart.t0).pop();
+    const end = cupOff || last("dripper_off") || last("pour");
+    if (end) views.push(["Brew", [brewStart.t0 - 5, end.t1 + 5]]);
   }
   views = views.filter(([, r]) => r[1] > r[0]);
   view = (views[1] || views[0])[1].slice();
