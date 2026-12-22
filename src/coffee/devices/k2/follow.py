@@ -1,7 +1,8 @@
-"""Follow the K2 next to a scale recording: settings, optional settings change, state changes.
+"""Follow the K2 in a recording (`coffee record --machine`): settings, optional settings change, states.
 
-Used by `bookoo record --k2`. The machine is optional: when it is asleep, gone or drops the link,
-the scale recording goes on and this keeps looking for it. Lines it writes (same file, same `t`):
+Next to the scale the machine is optional: when it is asleep, gone or drops the link, the recording
+goes on and this keeps looking for it. Alone (`--machine` without `--scale`) it records until Ctrl+C;
+the viewer needs weight data, so it does not show such a file. Lines it writes:
 
   {"type": "k2_conn", "t": ..., "state": "connected" | "disconnected"}
   {"type": "k2_settings", "t": ..., "temp_c": 92, "flow": 3, "soak": 8, "pause": 8, "extraction": 40}
@@ -13,28 +14,49 @@ pause and main pump are inferred from that end and the settings (the viewer draw
 Battery and temperature between state changes are not written. Machine errors are printed, not written.
 
 Everything is read-only (plus the clock sync the vendor app also sends) unless `want` is given;
-`want` is sent once per recording, on the first connection, and only with the owner's yes (--yes).
+`want` (`--machine-set temp=92,flow=3,...`) is sent once per recording, on the first connection, only
+with the owner's yes (--yes), and read back.
 The machine sleeps with its radio off: press its button before the brew. While this holds the link
 the phone app cannot connect.
 """
 from __future__ import annotations
 
+import argparse
 import asyncio
 import time
-from typing import Callable
+from typing import TYPE_CHECKING
 
 from bleak import BleakClient, BleakScanner
 
 from . import protocol as k
-from .cli import Machine, flat, is_machine
+from .cli import Machine, flat, is_machine, parse_settings
+
+if TYPE_CHECKING:
+    from ...record import Session
 
 POLL_S = 3.0  # ask for the state if the machine has not pushed one for this long
 SCAN_S = 15.0
 
 
-async def follow(write: Callable[[dict], None], now: Callable[[], float],
-                 want: dict | None = None, say: Callable[[str], None] = print) -> None:
-    """Runs until cancelled. `write` takes a JSONL object, `now` gives recording `t`."""
+def add_record_args(g) -> None:
+    g.add_argument("--machine-set", metavar="temp=92,flow=3,...",
+                   help="change settings once at the first connection (temp, flow, soak, pause, extraction); needs --yes")
+
+
+def record_opts(a: argparse.Namespace) -> dict:
+    if a.machine_set is None:
+        return {"want": None}
+    want = parse_settings(a.machine_set)
+    if not want:
+        raise ValueError("--machine-set is empty")
+    if not a.yes:
+        raise ValueError("--machine-set changes the machine: add --yes")
+    return {"want": want}
+
+
+async def follow(session: Session, want: dict | None = None) -> None:
+    """Runs until cancelled."""
+    write, now, say = session.write, session.t, session.say
     applied = not want
     said = ""
 

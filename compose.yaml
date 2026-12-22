@@ -1,8 +1,8 @@
 # Linux host with BlueZ running. Usage:
-#   docker compose run --rm bookoo scan
-#   docker compose run --rm bookoo watch
+#   docker compose run --rm coffee scan
+#   docker compose run --rm coffee scale watch
 services:
-  bookoo:
+  coffee:
     build: .
     network_mode: host
     volumes:

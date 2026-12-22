@@ -1,7 +1,7 @@
 [project]
 name = "brew-recorder"
 version = "0.1.0"
-description = "Record, label and view coffee brews with a BOOKOO Themis Ultra scale; control an iKape K2 espresso machine; both over Bluetooth LE"
+description = "Hub for coffee devices over Bluetooth LE: record, label and view brews with a BOOKOO Themis Ultra scale and an iKape K2 espresso machine"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
@@ -9,12 +9,11 @@ keywords = ["bookoo", "themis", "ultra", "coffee", "scale", "ble", "bluetooth", 
 dependencies = ["bleak>=1.0"]
 
 [project.scripts]
-bookoo = "bookoo_themis_ultra.cli:main"
-k2 = "ikape_k2.cli:main"
+coffee = "coffee.cli:main"
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/bookoo_themis_ultra", "src/ikape_k2"]
+packages = ["src/coffee"]

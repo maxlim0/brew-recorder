@@ -1,11 +1,11 @@
-"""Brew viewer: every recording (JSONL from `bookoo record`) in one self-contained HTML page.
+"""Brew viewer: every recording (JSONL from `coffee record`) in one self-contained HTML page.
 
 Two panels share the time axis: weight (g) on top, flow (g/s) below. Labelled
 events (`label` lines appended after the brew) are drawn as bands or lines with
 their names; `mark` lines (Enter during recording) as dashed lines. Drag to zoom,
 double-click to reset, hover for values. A selector (and the left/right arrow keys)
 switches between recordings: all `*.jsonl` under the same `recordings/` folder are
-embedded. Recordings made with `--k2` also get a machine strip above the weight: heat-up,
+embedded. Recordings made with `--machine` also get a machine strip above the weight: heat-up,
 pre-infusion, pause and pump (inferred backwards from the end of `brewing` and the machine
 settings), and a dashed line at the pump stop through both panels. No dependencies: the page carries its data and script and works offline.
 """
@@ -84,7 +84,7 @@ def plot(path: Path | None, out: Path | None, open_browser: bool) -> Path:
     if path and current not in {r["id"] for r in recs}:
         raise SystemExit(f"{path}: no weight samples")
     if out is None:
-        out = Path(tempfile.gettempdir()) / "bookoo-plots" / "index.html"
+        out = Path(tempfile.gettempdir()) / "coffee-plots" / "index.html"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(build_html(recs, current))
     print(f"Plot: {out}")
@@ -272,7 +272,7 @@ function select(i) {
 }
 const find = ev => D.labels.find(l => l.event === ev);
 
-// ---- machine (--k2): state intervals and inferred pump phases ------------------
+// ---- machine (--machine): state intervals and inferred pump phases ------------------
 function machinePhases() {
   const k2 = D.k2 || [], ks = D.k2s || [], end = D.w.length ? D.w[D.w.length - 1][0] : 0;
   const segs = [], brews = [], stops = [];

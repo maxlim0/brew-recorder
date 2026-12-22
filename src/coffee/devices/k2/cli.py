@@ -1,10 +1,10 @@
-"""Command-line client for the iKape K2 / K2 Pro espresso machine.
+"""Commands of the iKape K2 / K2 Pro espresso machine.
 
-  k2 status [-s 10]          settings and live state (read-only; also syncs the machine's clock)
-  k2 set --temp 92 --flow 3 --soak 8 --pause 8 --extraction 40 --yes
+  coffee machine status [-s 10]          settings and live state (read-only; also syncs the machine's clock)
+  coffee machine set --temp 92 --flow 3 --soak 8 --pause 8 --extraction 40 --yes
                              change settings (only the ones given), then read them back
-  k2 start brew|heat|extract --yes    brew = heat + pre-infusion + pause + extraction
-  k2 stop                    stop whatever runs
+  coffee machine start brew|heat|extract --yes    brew = heat + pre-infusion + pause + extraction
+  coffee machine stop                    stop whatever runs
 
 The machine takes one BLE connection: close the phone app first.
 Anything that heats, pumps or changes settings needs --yes: check water, holder and cup first.
@@ -15,6 +15,7 @@ import argparse
 import asyncio
 import time
 from datetime import datetime
+from typing import Callable
 
 from bleak import BleakClient, BleakScanner
 
@@ -178,7 +179,7 @@ async def set_(a: argparse.Namespace) -> None:
         print("NOT ACCEPTED: " + ", ".join(bad) if bad else "accepted")
 
 
-async def run(mode: str | None) -> None:
+async def work(mode: str | None) -> None:
     async with await connect() as c:
         m = Machine(c)
         await m.start()
@@ -196,9 +197,8 @@ async def run(mode: str | None) -> None:
             print("state", st)
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser(prog="k2", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    sub = ap.add_subparsers(dest="cmd", required=True)
+def add_commands(ap: argparse.ArgumentParser) -> None:
+    sub = ap.add_subparsers(dest="action", required=True, metavar="action")
     s = sub.add_parser("status", help="settings and live state (read-only)")
     s.add_argument("-s", "--seconds", type=float, default=5.0, help="how long to show the live state")
     s = sub.add_parser("set", help="change settings, then read them back")
@@ -212,18 +212,16 @@ def main() -> None:
     s.add_argument("mode", choices=list(k.MODES))
     s.add_argument("--yes", action="store_true")
     sub.add_parser("stop", help="stop whatever runs")
-    a = ap.parse_args()
-    if a.cmd in ("set", "start") and not a.yes:
-        raise SystemExit(f"k2 {a.cmd} changes the machine: add --yes")
-    if a.cmd == "status":
+
+
+def run(a: argparse.Namespace, error: Callable[[str], None]) -> None:
+    if a.action in ("set", "start") and not a.yes:
+        error(f"{a.action} changes the machine: add --yes")
+    if a.action == "status":
         asyncio.run(status(a.seconds))
-    elif a.cmd == "set":
+    elif a.action == "set":
         asyncio.run(set_(a))
-    elif a.cmd == "start":
-        asyncio.run(run(a.mode))
+    elif a.action == "start":
+        asyncio.run(work(a.mode))
     else:
-        asyncio.run(run(None))
-
-
-if __name__ == "__main__":
-    main()
+        asyncio.run(work(None))

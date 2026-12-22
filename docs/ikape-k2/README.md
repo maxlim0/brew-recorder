@@ -2,7 +2,7 @@
 
 Machine: iKape K2 Pro, factory model CERA+ PCM03S-MAX (PCM03SMAXP), no display, battery.
 Vendor apps: HappyGo CERA (iOS), HappyGo (Android, `com.timeyaa.flutter_coffeecup2`); CERA+ points
-Android users to the latter. Our client: `src/ikape_k2/` (`uv run k2 status|set|start|stop`).
+Android users to the latter. Our client: `src/coffee/devices/k2/` (`uv run coffee machine status|set|start|stop`).
 
 ## Protocol reference (SproControl, MIT)
 
@@ -37,7 +37,7 @@ Never put the machine's BLE address or serial number (in the `0x08` reply) into 
   wait after notify-on (0.5–6 s) and however many retries. The answering session came right after
   the owner had used the machine / phone app. Working guess (not verified): the controller sleeps
   while the radio stays connectable, and something on the machine wakes it. To check: press the
-  machine's button, then `k2 status`.
+  machine's button, then `coffee machine status`.
 
 ## Later sessions the same evening (20:20–20:25)
 
@@ -56,14 +56,14 @@ Never put the machine's BLE address or serial number (in the `0x08` reply) into 
 - **Woke by the button.** Before: not even advertising (a 15 s scan of all BLE devices did not list it).
   After the owner pressed the machine's button it answered at once, every time that day.
 - **`0x15` temperature reply works on the Pro**: preset 92 °C, range 38–96 °C.
-- **`0x18` set params works**: `k2 set --extraction 40 --yes` sent the 4-byte form (flow, pre-infusion,
+- **`0x18` set params works**: `coffee machine set --extraction 40 --yes` sent the 4-byte form (flow, pre-infusion,
   pause unchanged from the `0x17` read), read back extraction 40; the phone app showed 40 too.
 - **Phone app lost its Pro fields** (extraction and the numeric flow) once, when it connected right
-  after our `k2 status`. Our session had just read a full 12-byte `0x17`. The app shows those fields
+  after our `coffee machine status`. Our session had just read a full 12-byte `0x17`. The app shows those fields
   only when its own `0x17` reply carries them, so it most likely got no or a cut reply (inferred). Closing
   and reopening the app brought them back. While the fields are missing, do not save in the app: it
   would send the 3-byte form with flow on the 0–2 scale.
-- **State during a brew (`k2 status -s 600` logged at 1 Hz next to a scale recording)**: unplugging
+- **State during a brew (`coffee machine status -s 600` logged at 1 Hz next to a scale recording)**: unplugging
   shows `charging=False`; the water heats while the state is still `standby`; `brewing` starts at about
   86 °C and lasts heat-up + extraction (55 s with extraction 40: ≈12–15 s to reach 92 °C, then 8 + 8 + 24 s);
   then `standby`. The coffee at the cup lagged the pump by ≈5 s at both ends, and ≈9 g more dripped in the
@@ -71,7 +71,7 @@ Never put the machine's BLE address or serial number (in the `0x08` reply) into 
   `machine_log` in its brew line). Pump phases are inferred from the end of `brewing`, not reported.
 - Holding the link blocks the phone app; status reading does not disturb a brew started by the button.
 - **Drowsy state (18:02–18:12, about 2 h after the last use, button not pressed).** It advertised but did
-  not answer the clock sync (`k2 status`, `bookoo record --k2`), while the phone app could connect. Then a
+  not answer the clock sync (`coffee machine status`, `coffee record --scale --machine`), while the phone app could connect. Then a
   probe took the link the moment the app let go and sent the app's exact connect burst (300 ms after
   notify-on, 40 ms gaps, `0x04 0x15 0x17 0x24 0x08 0x06[0] 0x00`) every 3 s for 60 s. In 60 s it got
   5 notifications: one whole status at 7 s (battery 85 %, 28 °C, standby), then `0x17`, `0x24` twice and
@@ -79,7 +79,7 @@ Never put the machine's BLE address or serial number (in the `0x08` reply) into 
   So the controller answers late and its replies are cut; the app gets no more than we do. This is the
   likely cause of the app losing its Pro fields (a cut `0x17`, inferred). In this state settings cannot be
   read or set: wake it with the button. The decoder now resyncs after a cut frame instead of losing the next one.
-- `bookoo record --k2` (src/ikape_k2/follow.py) now does this logging in the recorder itself: settings at
+- `coffee record --scale --machine` (src/coffee/devices/k2/follow.py) now does this logging in the recorder itself: settings at
   connect and state changes on the recording clock, no wall-clock alignment needed.
 
 ## Not tried yet

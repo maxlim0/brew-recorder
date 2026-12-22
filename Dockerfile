@@ -12,5 +12,5 @@ COPY src ./src
 RUN uv sync --locked --no-dev
 
 ENV PATH="/app/.venv/bin:$PATH"
-ENTRYPOINT ["bookoo"]
+ENTRYPOINT ["coffee"]
 CMD ["scan"]

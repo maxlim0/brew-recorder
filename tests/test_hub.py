@@ -1,0 +1,140 @@
+"""Hub checks without hardware: uv run python -m unittest discover tests"""
+import asyncio
+import contextlib
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from coffee.cli import build_parser, main, selected
+from coffee.device import Device
+from coffee.devices import DEVICES
+from coffee.devices.bookoo import follow as scale_follow
+from coffee.devices.bookoo import protocol as p
+from coffee.record import record
+
+
+def pick(*argv):
+    return [(d.kind, opts) for d, opts in selected(build_parser().parse_args(["record", *argv]))]
+
+
+def fake(kind, follow):
+    return Device(kind, kind, kind, "", None, None, None, None, None, follow)
+
+
+def run_record(devices):
+    with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()) as out:
+        asyncio.run(asyncio.wait_for(record("x", Path(tmp), devices, show_plot=False), 10))
+        f, = Path(tmp).glob("*.jsonl")
+        return [json.loads(x) for x in f.read_text().splitlines()], out.getvalue()
+
+
+class Options(unittest.TestCase):
+    def test_selection(self):
+        self.assertEqual([k for k, _ in pick("v60")], ["scale"])
+        self.assertEqual([k for k, _ in pick("v60", "--machine")], ["machine"])
+        self.assertEqual([k for k, _ in pick("v60", "--machine", "--scale")], ["scale", "machine"])
+
+    def test_values(self):
+        (_, scale), (_, machine) = pick("e", "--scale", "--machine", "--scale-beeps", "55,25,1:30",
+                                        "--machine-set", "temp=92,flow=3", "--yes")
+        self.assertEqual(scale["beeps"], [25.0, 55.0, 90.0])
+        self.assertEqual(machine["want"], {"temp": 92, "flow": 3})
+
+    def test_refused(self):
+        for argv, why in ((["--machine-set", "flow=3", "--yes"], "needs --machine"),
+                          (["--machine", "--scale-beeps", "25"], "needs --scale"),
+                          (["--machine", "--machine-set", "flow=3"], "add --yes"),
+                          (["--machine", "--machine-set", "speed=3", "--yes"], "bad setting")):
+            with self.assertRaisesRegex(ValueError, why):
+                pick("e", *argv)
+
+    def test_machine_changes_need_yes(self):
+        for argv in (["machine", "set", "--flow", "3"], ["machine", "start", "brew"]):
+            with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()) as err:
+                main(argv)
+            self.assertIn("add --yes", err.getvalue())
+
+    def test_kinds_unique(self):
+        self.assertEqual(len({d.kind for d in DEVICES}), len(DEVICES))
+
+
+class Recording(unittest.TestCase):
+    def test_main_ends_it_and_others_only_join(self):
+        async def main_device(s):
+            await asyncio.sleep(0.1)
+            s.write({"type": "w", "t": s.t()})
+
+        async def forever(s):
+            s.write({"type": "other", "t": s.t()})
+            await asyncio.Event().wait()
+
+        async def broken(s):
+            raise RuntimeError("no radio")
+
+        lines, out = run_record([(fake("scale", main_device), {}), (fake("machine", forever), {}),
+                                 (fake("kettle", broken), {})])
+        self.assertEqual([x["type"] for x in lines], ["meta", "other", "w"])
+        self.assertEqual(lines[0]["devices"], {"scale": "scale", "machine": "machine", "kettle": "kettle"})
+        self.assertIn("kettle failed: no radio", out)
+
+    def test_scale_session(self):
+        """Fake BLE scale: weight packets, one beep, no unit id in the file, switched off = stop."""
+        sent = []
+
+        def weight(ms):  # layout: see protocol.parse
+            b = bytearray(20)
+            b[0], b[1] = p.PRODUCT, p.TYPE_WEIGHT
+            b[2:5] = ms.to_bytes(3, "big")
+            b[-1] = p.checksum(b[:-1])
+            return b
+
+        class Client:
+            def __init__(self, dev, disconnected_callback):
+                self.gone = disconnected_callback
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *a):
+                pass
+
+            async def start_notify(self, uuid, cb):
+                if uuid == p.WEIGHT_CHAR_UUID:
+                    async def feed():
+                        for ms in (900, 1100):
+                            cb(None, weight(ms))
+                            await asyncio.sleep(0.05)
+                        self.gone(self)
+                    self.task = asyncio.create_task(feed())
+
+            async def write_gatt_char(self, uuid, data, response):
+                sent.append(bytes(data))
+
+        dev = mock.Mock()
+        dev.name = "BOOKOO_SC_U 123456"
+        find = mock.AsyncMock(side_effect=[None, dev, None])
+        scale = next(d for d in DEVICES if d.kind == "scale")
+        real = p.parse
+
+        def parse(pkt):
+            msg = real(pkt)
+            self.assertIsInstance(msg, p.Weight)
+            msg = mock.Mock(spec=p.Weight, ms=msg.ms, grams=msg.grams, flow=msg.flow, battery=80, beep=2)
+            msg.__class__ = p.Weight
+            return msg
+
+        with mock.patch.object(scale_follow, "find", find), mock.patch.object(scale_follow, "BleakClient", Client), \
+                mock.patch.object(p, "parse", parse):
+            lines, _ = run_record([(scale, {"beeps": [1.0], "target": None, "autooff": 30, "grace": 1.0})])
+        self.assertEqual([x["type"] for x in lines], ["meta", "conn", "w", "w", "beep", "conn", "conn"])
+        self.assertEqual(lines[0]["beeps"], [1.0])
+        self.assertEqual([x["state"] for x in lines if x["type"] == "conn"], ["connected", "disconnected", "gone"])
+        self.assertIn(p.command(p.CMD_BEEP, 0, 2), sent)
+        self.assertNotIn("123456", json.dumps(lines))
+
+
+if __name__ == "__main__":
+    unittest.main()
