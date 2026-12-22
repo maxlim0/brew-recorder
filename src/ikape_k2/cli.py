@@ -103,6 +103,8 @@ def check(want: dict, t: dict, p: dict) -> None:
         lo, hi = ranges[n]
         if not lo <= v <= hi:
             raise ValueError(f"{n} {v} outside the machine's range {lo}-{hi}")
+        if n == "extraction" and v % 10:
+            raise ValueError(f"extraction {v}: the phone app moves it in steps of 10, keep to them")
 
 
 def flat(t: dict, p: dict) -> dict:
