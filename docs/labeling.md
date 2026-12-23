@@ -36,12 +36,13 @@ Prep (all methods):
 - `container_on`, `container_off`: bean containers (the small cups hold ≤12 g, so 14 g takes two). After a tare with the containers on, taking them off with the beans reads −(container weight). The owner either spoons beans into the containers on the scale or lifts a container and scoops from a jar; which one depends on the jar, so it is not a reliable feature
 - `tare`: button press. The scale sends no tare event: it shows in the weight stream as a short spike (finger on the button) and then exactly 0.0 g
 - `dose`: beans weighed, `g` = final dose; span covers adding in portions
-- `scale_moved`: scale lifted or moved (large swings, zero drifts)
+- `scale_moved`: scale lifted or moved (large swings, zero drifts). After an espresso shot the owner always pulls the scale out from under the machine. On the machine's stand it may stand unevenly: the reading jumps by several grams until it is straightened (use `prep` with that note)
 - `prep`: one span for long fiddling that is not worth event-by-event labels; list what happened in `note`
 - `bump`: weight change that is not the brew (touch, spoon, something put down)
 - `kettle_on`, `kettle_lid_off`, `kettle_fill`, `kettle_off`: kettle put on the scale, lid removed, water weighed into it, kettle taken off. The empty kettle reads ≈711-713 g without the lid (usual) and ≈780 g with it (lid ≈70 g)
 - `add_in`: an ingredient weighed into the cup (sugar, juice, milk); `note` says what
 - `timer_start`: scale timer started (by hand)
+- Finger presses: tare = spike, then exactly 0.0; a short press on the timer button or a long press (off) = +40-120 g for as long as the finger is there, then the old reading
 - `scale_off`: scale switched off or connection lost at the end
 
 Pour-over (V60 and similar):

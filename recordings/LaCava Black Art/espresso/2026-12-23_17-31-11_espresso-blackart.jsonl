@@ -5751,7 +5751,7 @@
 {"type": "label", "event": "scale_moved", "t0": 480.5, "t1": 484.0, "note": "scale lifted and put onto the stand under the machine; inferred"}
 {"type": "label", "event": "cup_on", "t0": 484.8, "t1": 489.0, "item": "cup-main-white-200", "note": "cup put on with hand contact, -27 → ≈162-190; own weight not readable on the stand. No sugar"}
 {"type": "label", "event": "tare", "t0": 489.0, "t1": 489.2}
-{"type": "label", "event": "prep", "t0": 494.0, "t1": 518.9, "note": "small moves on the stand, reading 0 to 11, hand contact"}
+{"type": "label", "event": "prep", "t0": 494.0, "t1": 518.9, "note": "scale stood unevenly on the machine's stand (recesses in its bottom), readings jumped 0 to 11; the owner straightened it and they settled (owner's words)"}
 {"type": "label", "event": "tare", "t0": 518.7, "t1": 519.2}
 {"type": "label", "event": "bump", "t0": 535.0, "t1": 541.5, "note": "hand around the machine button; machine log brewing from 539.05 (88 °C); zero shifts to ≈11"}
 {"type": "label", "event": "tare", "t0": 564.3, "t1": 564.5, "note": "6.2 → 0.0, inside the inferred pause"}
@@ -5763,10 +5763,12 @@
 {"type": "label", "event": "cup_off", "t0": 608.0, "t1": 608.4, "note": "cup lifted from the stand; coffee ≈24.7 g (1:2.1) by the later lifts"}
 {"type": "label", "event": "scale_moved", "t0": 610.4, "t1": 612.8, "note": "scale pulled out from under the machine"}
 {"type": "label", "event": "cup_on", "t0": 615.4, "t1": 615.9, "g": 216.9, "note": "cup 192.0 + coffee 24.9, free scale"}
+{"type": "label", "event": "tare", "t0": 617.5, "t1": 617.7, "note": "cup and coffee on the free scale, after it was pulled out from under the machine"}
+{"type": "label", "event": "prep", "t0": 619.8, "t1": 624.1, "note": "finger on the buttons several times (spikes 42-118 g, back to 0): tares and the timer reset (scale timer 51.6 s → 0 at 624)"}
 {"type": "label", "event": "cup_off", "t0": 633.4, "t1": 633.7, "g": -216.5, "note": "cup 192.0 + coffee 24.5"}
 {"type": "label", "event": "cup_on", "t0": 639.6, "t1": 643.2, "note": "cup back after the owner took a sip (≈1.9 g by the final lift), then tare"}
 {"type": "label", "event": "add_in", "t0": 647.5, "t1": 667.6, "g": 99.0, "note": "Pepsi onto the espresso, slowly (recipe 100 g first)"}
 {"type": "label", "event": "cup_off", "t0": 678.8, "t1": 679.7, "g": -313.8, "note": "drink lifted: cup 192.0 + coffee ≈24.7 + Pepsi 99.0 - sip ≈1.9 (owner confirmed a sip)"}
-{"type": "label", "event": "bump", "t0": 681.1, "t1": 684.9, "note": "something put on and off, then the scale off"}
+{"type": "label", "event": "bump", "t0": 681.1, "t1": 684.9, "note": "wrong press: a short press (timer) instead of the long press that switches the scale off; the finger shows as +100-120 g, about 1 s each (owner's words)"}
 {"type": "label", "event": "scale_off", "t0": 684.92, "t1": 684.92, "note": "disconnected; recording stopped by itself after the grace"}
 {"type": "brew", "method": "espresso", "drink": "espresso + Pepsi, no ice, no sugar", "lot": "LaCava Black Art", "dose_g": 12.0, "grind": "J-Ultra 113", "pump_flow": 3, "preinfusion_s": [10, 10], "extraction_s": 80, "temp_c": 92, "settings_source": "k2_settings (set with --machine-set, read back, accepted)", "water": null, "tank_ml": null, "target_g": 24, "yield_g": 24.7, "add_ins": {"pepsi_g": 99.0}, "pump_main": {"mean_gps": 1.64, "cv_pct": 6, "first_half_gps": 1.6, "second_half_gps": 1.68, "slopes_1s": [1.5, 1.7, 1.6, 1.69, 1.81, 1.5, 1.7]}, "pump_stop": "by weight (--machine-stop-at 14)", "pump_stop_g": 16.9, "machine": {"brewing": [539.05, 580.48], "temp_c_at_brewing_start": 88}, "owner": {"stream": "even, rather thick, no spraying", "channeling": false, "taste": "a sip of the shot: seemed too bitter, not tasted properly. With Pepsi: bad, the foam rose, turned dense and strange; not to repeat"}, "note": "yield ±1 g; after the pump stop 7.8 g = 32 % of the yield"}
