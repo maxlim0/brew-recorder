@@ -39,7 +39,7 @@ Prep (all methods):
 - `scale_moved`: scale lifted or moved (large swings, zero drifts)
 - `prep`: one span for long fiddling that is not worth event-by-event labels; list what happened in `note`
 - `bump`: weight change that is not the brew (touch, spoon, something put down)
-- `kettle_on`, `kettle_fill`, `kettle_off`: kettle put on the scale, water weighed into it, kettle taken off
+- `kettle_on`, `kettle_lid_off`, `kettle_fill`, `kettle_off`: kettle put on the scale, lid removed, water weighed into it, kettle taken off. The empty kettle reads ≈711-713 g without the lid (usual) and ≈780 g with it (lid ≈70 g)
 - `add_in`: an ingredient weighed into the cup (sugar, juice, milk); `note` says what
 - `timer_start`: scale timer started (by hand)
 - `scale_off`: scale switched off or connection lost at the end
