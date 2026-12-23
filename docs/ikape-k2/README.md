@@ -82,7 +82,10 @@ Never put the machine's BLE address or serial number (in the `0x08` reply) into 
 - `coffee record --scale --machine` (src/coffee/devices/k2/follow.py) now does this logging in the recorder itself: settings at
   connect and state changes on the recording clock, no wall-clock alignment needed.
 
+- Stop verified on the K2 Pro on 2026-12-23: `0x02 [1, 0]` sent while the pump was running (shot started by the button),
+  `standby` 1.1 s later, flow in the cup dropped at once. One command was enough.
+
 ## Not tried yet
 
-- `0x08` device info, `0x16` temperature set, `0x02` start/stop.
+- `0x08` device info, `0x16` temperature set (only ever sent with the value already stored), `0x02` start.
   Writes are dropped while the pump runs on the K2: always read back.
