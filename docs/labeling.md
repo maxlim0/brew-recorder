@@ -42,10 +42,11 @@ Prep (all methods):
 - `kettle_on`, `kettle_lid_off`, `kettle_fill`, `kettle_off`: kettle put on the scale, lid removed, water weighed into it, kettle taken off. The empty kettle reads ≈711-713 g without the lid (usual) and ≈780 g with it (lid ≈70 g)
 - `add_in`: an ingredient weighed into the cup (sugar, juice, milk); `note` says what
 - `timer_start`: scale timer started (by hand)
-- Finger presses: tare = spike, then exactly 0.0; a short press on the timer button or a long press (off) = +40-120 g for as long as the finger is there, then the old reading
+- Finger presses: tare = spike, then exactly 0.0; a short press on the timer button or a long press (off) = a push for as long as the finger is there, then the old reading. The force is random (seen 40-120 g, may be 50 or 300): never tell a press by its weight, only by the shape (up, back to the old reading or to 0.0) and by its place in the sequence
 - `scale_off`: scale switched off or connection lost at the end
 
 Pour-over (V60 and similar):
+- The filter may come together with the dripper (one step, ≈1-2 g more) or be put into it afterwards; grounds always come after both. Together: one `dripper_on`, say "with the filter" in `note`, no `filter_on`
 - `cup_on`, `dripper_on`, `filter_on`, `grounds_in`, `brush` (grinder leftovers), `level_bed`
 - `pour` with `n`, `g_to`, `note: "bloom"` for the first one
 - `dripper_off`: dripper with filter and wet grounds lifted alone, before the cup = drawdown finished; `g` minus dripper, filter and dose = water retained in the bed
@@ -64,6 +65,15 @@ Espresso:
 - `catch_cup_on`: after the espresso cup is lifted, a light plastic technical container (a lid) put under the machine to catch the last drips. The owner uses it after every shot (it is the machine's lid, doubling as a travel cup); label it only when it lands on the scale. Espresso only; nothing to do with pour-over drippers (renamed from `drip_cup_on`, which read like a V60 event)
 
 New events are allowed when nothing fits; add them to this list in the same commit.
+
+## Order of events is a feature
+
+Weight alone does not decide many events (a press, a touch, a filter). The order does: after a given step
+only a few next steps are likely. For the future model: feed it the previous events, not a separate window
+of the curve; for rules: a state machine over the brew (dose, setup, tare, timer, flow, drips, cup off, additions).
+Usual order, steps may be missing:
+- espresso: dose → container off → cup on → tare → machine button → tare → timer → first drop → pump stop → drips → cup off → scale pulled out → cup on → tare → addition → cup off → scale off
+- pour-over: dose → container off → (kettle on → tare → fill → kettle off) → cup on → dripper on (with or before the filter) → tare → grounds → bed leveled → tare → timer → pours → dripper off → cup off → scale off
 
 ## Brew summary: settings, owner observations, flow metrics
 
