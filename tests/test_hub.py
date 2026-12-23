@@ -13,6 +13,8 @@ from coffee.device import Device
 from coffee.devices import DEVICES
 from coffee.devices.bookoo import follow as scale_follow
 from coffee.devices.bookoo import protocol as p
+from coffee.devices.k2 import follow as machine_follow
+from coffee.devices.k2 import protocol as k2
 from coffee.record import record
 
 
@@ -47,6 +49,8 @@ class Options(unittest.TestCase):
         for argv, why in ((["--machine-set", "flow=3", "--yes"], "needs --machine"),
                           (["--machine", "--scale-beeps", "25"], "needs --scale"),
                           (["--machine", "--machine-set", "flow=3"], "add --yes"),
+                          (["--machine", "--machine-stop-at", "18", "--yes"], "needs --scale"),
+                          (["--scale", "--machine", "--machine-stop-at", "18"], "add --yes"),
                           (["--machine", "--machine-set", "speed=3", "--yes"], "bad setting")):
             with self.assertRaisesRegex(ValueError, why):
                 pick("e", *argv)
@@ -134,6 +138,60 @@ class Recording(unittest.TestCase):
         self.assertEqual([x["state"] for x in lines if x["type"] == "conn"], ["connected", "disconnected", "gone"])
         self.assertIn(p.command(p.CMD_BEEP, 0, 2), sent)
         self.assertNotIn("123456", json.dumps(lines))
+
+
+class StopByWeight(unittest.TestCase):
+    def fired(self, readings):
+        s = machine_follow.StopAt(18)
+        return next((t for t, g in readings if s.reached(t, g)), None)
+
+    def test_when(self):
+        shot = [(i / 10, i * 0.1) for i in range(300)]  # 1 g/s
+        self.assertAlmostEqual(self.fired(shot), 18.4, delta=0.11)
+        self.assertIsNone(self.fired([(i / 10, 197.0) for i in range(100)]))  # untared cup
+        spike = [(0, 0), (0.1, 20), (0.2, 25), (0.3, 20), (0.4, 0.1)]  # button press
+        self.assertIsNone(self.fired(spike))
+        self.assertIsNone(self.fired([(0, 0)] + [(i / 10, 60) for i in range(1, 50)]))  # hand on the cup
+
+    def run_shot(self, stops_after):
+        """Fake machine that obeys the Nth stop command."""
+        sent, m = [], mock.Mock(last={})
+
+        def state(st):
+            m.on_reply(k2.Reply(k2.GET_STATE, b"", 0, {"state": st, "error": "ok", "temp_c": 92}))
+
+        async def write(uuid, data, response):
+            if data[4] == k2.SET_WORK_STATE:
+                sent.append(bytes(data))
+                if len(sent) == stops_after:
+                    state("standby")
+        m.c.write_gatt_char = write
+
+        async def scale(s):
+            await asyncio.sleep(0.05)
+            s.weight(0, 0); s.weight(1, 20); s.weight(2, 20)  # not brewing: nothing may be sent
+            state("brewing")
+            for t, g in ((3, 0), (4, 18.5), (4.5, 19), (5, 20), (6, 21)):
+                s.weight(t, g)
+            await asyncio.sleep(0.5)
+
+        async def machine(s):
+            await machine_follow.watch_state(m, s, asyncio.Event(), 18.0)
+
+        with mock.patch.object(machine_follow, "STOP_WAIT_S", 0.06), mock.patch.object(machine_follow, "STOP_TRIES", 3):
+            lines, out = run_record([(fake("scale", scale), {}), (fake("machine", machine), {})])
+        return sent, [x for x in lines if x["type"] == "k2_stop"], out
+
+    def test_sent_until_it_stops(self):
+        sent, (line,), out = self.run_shot(2)
+        self.assertEqual(sent, [k2.work_state(k2.HEAT_EXTRACT, False)] * 2)
+        self.assertEqual((line["ok"], line["g"], line["sent"]), (True, 19, 2))
+        self.assertIn("stopped by weight", out)
+
+    def test_failure_is_loud(self):
+        _, (line,), out = self.run_shot(99)
+        self.assertEqual((line["ok"], line["sent"]), (False, 3))
+        self.assertIn("STOP FAILED", out)
 
 
 if __name__ == "__main__":

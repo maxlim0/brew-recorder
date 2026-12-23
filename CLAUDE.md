@@ -24,7 +24,7 @@ Hub for coffee devices over BLE (bleak): one command, `coffee`, with a BOOKOO Th
 
 ## Rules
 - Never send to the scale without an explicit request: `0x09` calibrate, `0x15` shutdown, `0x20`-`0x22` factory parameters / serial number. Never flash firmware.
-- Machine: never send anything but read-only queries (`coffee machine status`, `coffee record --machine`) without the owner's explicit yes for that brew; `machine set`, `machine start` and `record --machine-set` need `--yes`. Pump or heater without water / holder can damage it. Never `0x20` reset or `0x06` with `isClear=1`.
+- Machine: never send anything but read-only queries (`coffee machine status`, `coffee record --machine`) without the owner's explicit yes for that brew; `machine set`, `machine start`, `record --machine-set` and `record --machine-stop-at` need `--yes`. Pump or heater without water / holder can damage it. Never `0x20` reset or `0x06` with `isClear=1`.
 - Commands are written with response to FF12; replies come on FF12 and FF11 (powder `0x0F` arrives on FF11).
 - Mark protocol findings in docs as verified on hardware or inferred, with the firmware version.
 - Firmware images are untrusted downloads: static analysis only, never execute them.

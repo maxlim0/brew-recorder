@@ -89,6 +89,7 @@ class Scale:
             self.s.write({"type": "w", "t": t, "ms": msg.ms, "g": msg.grams,
                         "flow": msg.flow, "bat": msg.battery})
             self.volume = msg.beep
+            self.s.weight(t, msg.grams)
             if self.prev_ms is not None:
                 for at in self.beeps:  # timer crossed an offset (a reset drops ms to 0 and re-arms)
                     if self.prev_ms < at * 1000 <= msg.ms:

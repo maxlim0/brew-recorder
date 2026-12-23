@@ -28,6 +28,7 @@ import sys
 import time
 from datetime import datetime
 from pathlib import Path
+from typing import Callable
 
 from .device import Device
 
@@ -42,12 +43,18 @@ class Session:
         self.f = path.open("a", buffering=1)  # line-buffered: safe if killed
         self.t0 = time.monotonic()
         self.last_live = ""
+        self.on_weight: list[Callable[[float, float], None]] = []  # other devices listen to the scale here
 
     def t(self) -> float:
         return round(time.monotonic() - self.t0, 3)
 
     def write(self, obj: dict) -> None:
         self.f.write(json.dumps(obj, ensure_ascii=False) + "\n")
+
+    def weight(self, t: float, grams: float) -> None:
+        """A scale reports every reading here."""
+        for listener in list(self.on_weight):
+            listener(t, grams)
 
     def say(self, text: str) -> None:
         print(f"\n  {text}", flush=True)
