@@ -14,6 +14,7 @@ Hub for coffee devices over BLE (bleak): one command, `coffee`, with a BOOKOO Th
 - Recording options of a device are named `--<kind>-<option>`, default None; the JSONL line types stay as they are, old recordings must keep opening.
 - `docs/protocol-notes.md`: what was verified on hardware (V3.1.0 and V4.0.5), including undocumented packets.
 - `docs/labeling.md`: labeling standard for recordings (fields, event vocabulary, minimum set).
+- `docs/voice.md` + `experiments/predictor/`: V60 voice guide experiment (next step predicted from labeled brews; after labeling a V60 run `predict.py flow`).
 - `docs/related-projects.md`: other open-source BOOKOO projects (brewd phase detection, Beanconqueror, pourover-wizard, libraries).
 - `docs/ikape-k2/`: what was verified on the machine, plus the SproControl protocol reference the client was written from (MIT, unchanged copies, `sprocontrol-*`).
 - `docs/firmware.md`: OTA server and firmware backup. `docs/firmware-re.md`: static analysis of the firmware, command table, risks.

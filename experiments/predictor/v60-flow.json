@@ -1,0 +1,190 @@
+{
+ "files": [
+  "recordings/Doubleshot Ethiopia Bule Hora/v60/2026-12-21_11-31-11_v60-bulehora.jsonl",
+  "recordings/Doubleshot Ethiopia Bule Hora/v60/2026-12-23_13-43-25_v60-bulehora.jsonl",
+  "recordings/Doubleshot Ethiopia Bule Hora/v60/2026-12-24_15-11-20_v60-bulehora.jsonl",
+  "recordings/LaCava Honduras Los Geranios/v60/2026-12-22_15-30-28_v60-honduras.jsonl",
+  "recordings/LaCava Honduras Los Geranios/v60/2026-12-22_20-24-52_v60-honduras.jsonl",
+  "recordings/SIMPLo Ethiopia Ora/v60/2026-12-19_17-03-42_v60-ora.jsonl"
+ ],
+ "trans": {
+  "bottled": {
+   "start": {
+    "dose": 3
+   },
+   "dose": {
+    "container_off": 3
+   },
+   "container_off": {
+    "kettle_on": 3
+   },
+   "kettle_on": {
+    "kettle_lid_off": 2,
+    "kettle_fill": 1
+   },
+   "kettle_lid_off": {
+    "kettle_fill": 2
+   },
+   "kettle_fill": {
+    "kettle_off": 3
+   },
+   "kettle_off": {
+    "cup_on": 3
+   },
+   "cup_on": {
+    "dripper_on": 3
+   },
+   "dripper_on": {
+    "grounds_in": 1,
+    "filter_on": 2
+   },
+   "grounds_in": {
+    "level_bed": 3
+   },
+   "level_bed": {
+    "timer_start": 3
+   },
+   "timer_start": {
+    "dripper_off": 3
+   },
+   "dripper_off": {
+    "cup_off": 2
+   },
+   "filter_on": {
+    "grounds_in": 2
+   }
+  },
+  "tap": {
+   "start": {
+    "container_on": 2,
+    "dose": 1
+   },
+   "container_on": {
+    "dose": 2
+   },
+   "dose": {
+    "container_off": 3
+   },
+   "container_off": {
+    "cup_on": 3
+   },
+   "cup_on": {
+    "dripper_on": 3
+   },
+   "dripper_on": {
+    "grounds_in": 2,
+    "dripper_off": 1,
+    "filter_on": 1
+   },
+   "grounds_in": {
+    "level_bed": 3
+   },
+   "level_bed": {
+    "timer_start": 3
+   },
+   "timer_start": {
+    "dripper_off": 2,
+    "cup_off": 1
+   },
+   "dripper_off": {
+    "cup_off": 2,
+    "dripper_on": 1
+   },
+   "filter_on": {
+    "grounds_in": 1
+   }
+  }
+ },
+ "grams": {
+  "container_on": [
+   11.2,
+   11.1
+  ],
+  "dose": [
+   13.0,
+   13.0,
+   13.0,
+   13.1,
+   13.1,
+   13.0
+  ],
+  "container_off": [
+   -24.2,
+   -24.2,
+   -24.2,
+   -24.3,
+   -33.6,
+   -11.2
+  ],
+  "cup_on": [
+   191.9,
+   192.0,
+   192.0,
+   192.3,
+   192.1,
+   192.1
+  ],
+  "dripper_on": [
+   76.7,
+   76.6,
+   75.7,
+   76.6,
+   126.6,
+   75.7,
+   75.7
+  ],
+  "grounds_in": [
+   13.0,
+   13.0,
+   12.9,
+   13.0,
+   13.1,
+   13.0
+  ],
+  "level_bed": [
+   -89.7,
+   -89.9,
+   -89.7,
+   -89.7
+  ],
+  "dripper_off": [
+   -122.5,
+   -123.8,
+   -126.6,
+   -125.7,
+   -125.6,
+   -125.4
+  ],
+  "cup_off": [
+   -359.1,
+   -360.6,
+   -481.8,
+   -345.6,
+   -482.2
+  ],
+  "kettle_on": [
+   780.5,
+   783.0,
+   712.6
+  ],
+  "kettle_lid_off": [
+   -69.7,
+   -69.7
+  ],
+  "kettle_fill": [
+   213.6,
+   217.1,
+   210.9
+  ],
+  "kettle_off": [
+   -923.8,
+   -930.3,
+   -923.5
+  ],
+  "filter_on": [
+   0.9,
+   0.9,
+   1.0
+  ]
+ }
+}

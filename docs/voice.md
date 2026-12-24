@@ -1,0 +1,66 @@
+# Voice guide for V60 (experiment)
+
+A spoken guide in headphones while brewing: it says the next step, confirms it when the scale
+shows it, and when something else happened it says its best guess of what that was. Code:
+`experiments/predictor/predict.py`. It is an experiment: not part of `coffee`, no dependencies.
+
+## Goal
+
+See how well the owner's next action can be predicted from labeled brews (`docs/labeling.md`)
+and the weight stream alone. No machine learning: the flow is short and almost linear.
+
+## How it works
+
+1. **Reference flow, built from labels** (`predict.py flow` → `experiments/predictor/v60-flow.json`).
+   It is rebuilt from every labeled V60 recording, so each new labeled brew refines it:
+   - transitions: which step followed which and how often, counted separately per water;
+   - grams: the weight change of each step in each brew (e.g. cup +192, kettle lid −70).
+   Noise is left out (`bump`, `brush`, `prep`, `tare`, `pour`, `scale_off`).
+2. **Water decides the kettle.** Bottled water (Mama i Ja) is limited, so it is measured into the
+   kettle on the scale: kettle on, lid off, fill, kettle off. Filtered tap water is not weighed:
+   no kettle steps. `--water bottled|tap` is given at start; with tap the kettle steps are removed.
+   Filter separately or already in the dripper, brush or not: just how that brew went, both allowed.
+3. **Steps from the weight.** A stable level is 0.6 s of samples within 0.4 g; a change of 0.6 g or
+   more between stable levels is a step.
+   - Exact zero after a jump: a tare (silent).
+   - The reverse of the previous step within 30 s: put back (silent). Leveling the bed is a lift
+     and a put-back by itself; a dripper put back on the cup after it was taken off expects
+     "off again" or "off with the cup".
+   - Steps done in portions (`dose`, `kettle_fill`, `grounds_in`) are summed and spoken once the
+     weight has not moved for 2.5 s (beans: 12 s, or at once when within 0.3 g of the recipe dose).
+4. **Choice.** For each possible step: prior (how often it follows the current step, plus one
+   skipped step at 0.3, plus a small floor for the unexpected) times how close the weight change is
+   to that step's examples (kernel with bandwidth 1 g + 3 %). Farther than 4 bandwidths from every
+   example: not that step. The best one wins.
+5. **Pours** (scale timer running) are spoken by target: grams and time, next target, its signal
+   time from `--scale-beeps`; then marks at 2:30, 2:45, 3:00, 3:30, 4:00 until the dripper is off.
+   "Overflow" only before the dripper is taken off.
+
+## What it says
+
+- **Next step**, after every spoken step: "Дальше: воронка." Two options only when the second is
+  at least 25 % likely: "Дальше: фильтр или засыпать кофе."
+- **Confirmation**, when the step that happened was predicted: "Чашка." / "Зерно, 13 грамм."
+- **Guess**, when another step happened: "Похоже, чайник сняли." Never "не по плану".
+- **Silence**: tares, put-backs, portions, bumps, and any step it cannot place. A weak guess is
+  worse than silence.
+- Short phrases, no stories, nothing repeated. Russian, built-in `say` with the system voice.
+
+## Run
+
+```
+python3 experiments/predictor/predict.py flow    # after labeling a new brew
+python3 experiments/predictor/predict.py eval    # replay every labeled V60, leave-one-out
+python3 experiments/predictor/predict.py live --dir "recordings/<lot>/v60" --water bottled \
+    --targets 40,100,150,200 --dripper-off 185 --dose 13
+```
+
+Start `live --dir` before `coffee record`: it waits for the new file and follows it. Signal times
+come from the recording's `meta.beeps`. `PREDICT_MUTE=1` prints without speaking.
+
+## First result (2026-12-24, 6 labeled V60, each replayed against a flow built from the other 5)
+
+65 labeled steps: 54 confirmed, 4 guessed right, 0 wrong, 1 extra (a 2.5 g bump taken for a
+filter), 7 missed; 19 of 19 tares found. The missed ones are hardly visible on the scale: steps
+before the scale connected, a kettle lid taken off in the same second the kettle was put down,
+a container taken off in two moves, a dripper taken off, put back and taken off again.
