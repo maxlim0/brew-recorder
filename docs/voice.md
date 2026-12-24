@@ -43,6 +43,7 @@ and the weight stream alone. No machine learning: the flow is short and almost l
   at least 25 % likely: "Дальше: фильтр или засыпать кофе."
 - **Confirmation**, when the step that happened was predicted: "Чашка." / "Зерно, 13 грамм."
 - **Guess**, when another step happened: "Похоже, чайник сняли." Never "не по плану".
+- **Steps the scale cannot see**, right after the step they follow: after the beans come off "Смолоть на 21" (`--grind`), after the kettle comes off "Чайник греть на 93" (`--temp`).
 - **Silence**: tares, put-backs, portions, bumps, and any step it cannot place. A weak guess is
   worse than silence.
 - Short phrases, no stories, nothing repeated. Russian, built-in `say` with the system voice.
@@ -53,7 +54,7 @@ and the weight stream alone. No machine learning: the flow is short and almost l
 python3 experiments/predictor/predict.py flow    # after labeling a new brew
 python3 experiments/predictor/predict.py eval    # replay every labeled V60, leave-one-out
 python3 experiments/predictor/predict.py live --dir "recordings/<lot>/v60" --water bottled \
-    --targets 40,100,150,200 --dripper-off 185 --dose 13
+    --targets 40,100,150,200 --dripper-off 185 --dose 13 --grind 21 --temp 93
 ```
 
 Start `live --dir` before `coffee record`: it waits for the new file and follows it. Signal times
@@ -65,3 +66,7 @@ come from the recording's `meta.beeps`. `PREDICT_MUTE=1` prints without speaking
 filter), 7 missed; 19 of 19 tares found. The missed ones are hardly visible on the scale: steps
 before the scale connected, a kettle lid taken off in the same second the kettle was put down,
 a container taken off in two moves, a dripper taken off, put back and taken off again.
+
+## First live run (2026-12-24 18:37, Bule Hora, bottled water)
+
+15 spoken steps, all right, nothing wrong or extra; the owner: "very good". The kettle lid was not spoken because the kettle came already without it. Steps the scale cannot see (grinding, heating the kettle) were missing: added as `--grind` / `--temp`. With this brew in the flow: 76 labeled steps, 64 confirmed, 5 guessed right, 0 wrong, 1 extra, 7 missed. Still an experiment: rules stay here, no skill for now.

@@ -46,6 +46,10 @@ SAY = {  # what happened (confirmation / guess)
     "dripper_off": "Воронку сняли, {time}",
     "cup_off": "Чашку сняли",
 }
+OFF_SCALE = {  # steps the scale cannot see, said right after the step they follow
+    "container_off": "Смолоть{grind}.",
+    "kettle_off": "Чайник греть{temp}.",
+}
 NEXT = {  # what to do next
     "container_on": "контейнер для зерна",
     "dose": "взвесить зерно",
@@ -221,8 +225,9 @@ def t_(sec):
 # ---------- guide ----------
 
 class Guide:
-    def __init__(self, model, targets, beeps, dripper_off=None, dose=13.0, out=print):
+    def __init__(self, model, targets, beeps, dripper_off=None, dose=13.0, grind=None, temp=None, out=print):
         self.m, self.targets, self.beeps, self.doff, self.dose = model, targets, beeps, dripper_off, dose
+        self.grind, self.temp = grind, temp
         self.out = out
         self.cur = "start"
         self.expect = model.predict("start")
@@ -386,6 +391,9 @@ class Guide:
             self.doff_seen = True
         self.last = (ev, d, t, before)
         tail = " Можно выключать весы." if ev == "cup_off" else self.next_text()
+        if ev in OFF_SCALE:
+            tail = " " + OFF_SCALE[ev].format(grind=f" на {self.grind}" if self.grind else "",
+                                            temp=f" на {self.temp}" if self.temp else "") + tail
         self.say(t, kind, ev, d, text + "." + tail)
 
 
@@ -494,10 +502,10 @@ def live(a):
                 continue
             d = json.loads(line)
             if d.get("type") == "meta":
-                guide = Guide(Model(flow, a.water, a.dose, targets_of(a)[-1]), targets_of(a), d.get("beeps", []), a.dripper_off, a.dose, out=out)
+                guide = Guide(Model(flow, a.water, a.dose, targets_of(a)[-1]), targets_of(a), d.get("beeps", []), a.dripper_off, a.dose, a.grind, a.temp, out=out)
                 continue
             if guide is None:
-                guide = Guide(Model(flow, a.water, a.dose, targets_of(a)[-1]), targets_of(a), [], a.dripper_off, a.dose, out=out)
+                guide = Guide(Model(flow, a.water, a.dose, targets_of(a)[-1]), targets_of(a), [], a.dripper_off, a.dose, a.grind, a.temp, out=out)
             guide.feed(d)
             if d.get("type") == "conn" and d.get("state") in ("disconnected", "gone") and guide.doff_seen:
                 out("Запись закончилась.")
@@ -521,6 +529,8 @@ def main():
     lv.add_argument("--targets", default="40,100,150,200")
     lv.add_argument("--dripper-off", type=float)
     lv.add_argument("--dose", type=float, default=13.0)
+    lv.add_argument("--grind", help="said after the beans come off, e.g. 21")
+    lv.add_argument("--temp", help="said after the kettle comes off, e.g. 93")
     a = ap.parse_args()
     if a.cmd == "flow":
         flow = build_flow(v60_files())
