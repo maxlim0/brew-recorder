@@ -27,6 +27,7 @@ HOLD = {"dose": 12.0}  # a portioned step is spoken once the weight has not move
 HOLD_DEFAULT = 2.5
 DOSE_NEAR = 0.3  # or at once when the beans are this close to the recipe dose (g)
 EPS = 0.02  # prior of an unexpected event
+KETTLE_EXTRA = 10  # the kettle gets ~10 g more than the brew water, for evaporation
 Z_MAX = 4.0  # farther from every example than this (in bandwidths): not this event
 
 SAY = {  # what happened (confirmation / guess)
@@ -126,8 +127,14 @@ def build_flow(files):
 # ---------- model ----------
 
 class Model:
-    def __init__(self, flow, water):
+    def __init__(self, flow, water, dose=None, brew_water=None):
         self.f, self.water = flow, water
+        # the recipe is the stable point: beans (and grounds) = dose, kettle = brew water + ~10 g
+        self.recipe = {}
+        if dose:
+            self.recipe["dose"] = self.recipe["grounds_in"] = ([dose], 0.4)
+        if brew_water:
+            self.recipe["kettle_fill"] = ([brew_water + KETTLE_EXTRA], 6.0)
         self.events = sorted({e for t in flow["trans"].values() for c in t.values() for e in c} - {"timer_start"})
 
     def succ(self, cur):
@@ -154,6 +161,9 @@ class Model:
 
     def lik(self, ev, d):
         xs = self.f["grams"].get(ev)
+        h_fixed = None
+        if ev in self.recipe:
+            xs, h_fixed = self.recipe[ev]
         if not xs:
             return 0.0, 99
         best, z_min = 0.0, 99
@@ -161,7 +171,7 @@ class Model:
         if ev in RAMP and d * top > 0 and abs(d) <= abs(top) * 1.1:  # a first portion of it
             best, z_min = 0.5 / abs(top) * len(xs), 0.0
         for x in xs:
-            h = 1.0 + 0.03 * abs(x)
+            h = h_fixed or 1.0 + 0.03 * abs(x)
             z = (d - x) / h
             z_min = min(z_min, abs(z))
             best += math.exp(-0.5 * z * z) / h
@@ -368,6 +378,8 @@ class Guide:
             text += " с крышкой" if d > 750 else ""
         if ev == "dripper_on" and d > 76.2:
             text += " с фильтром"
+        if ev == "kettle_fill" and d < self.targets[-1]:
+            text += f". Мало, на заварку нужно {int(self.targets[-1])}"
         if kind == "guess":
             text = "Похоже, " + text[0].lower() + text[1:]
         if ev == "dripper_off":
@@ -386,7 +398,10 @@ def targets_of(a):
 def replay(path, flow, water, targets, beeps=None, out=print):
     lines = read(path)
     meta = next((d for d in lines if d.get("type") == "meta"), {})
-    g = Guide(Model(flow, water), targets, beeps if beeps is not None else meta.get("beeps", []), out=out)
+    brew = next((d for d in lines if d.get("type") == "brew"), {})
+    dose = brew.get("dose_g") or 13.0
+    g = Guide(Model(flow, water, dose, targets[-1]), targets, beeps if beeps is not None else meta.get("beeps", []),
+              dose=dose, out=out)
     for d in lines:
         g.feed(d)
     return g, lines
@@ -479,10 +494,10 @@ def live(a):
                 continue
             d = json.loads(line)
             if d.get("type") == "meta":
-                guide = Guide(Model(flow, a.water), targets_of(a), d.get("beeps", []), a.dripper_off, a.dose, out=out)
+                guide = Guide(Model(flow, a.water, a.dose, targets_of(a)[-1]), targets_of(a), d.get("beeps", []), a.dripper_off, a.dose, out=out)
                 continue
             if guide is None:
-                guide = Guide(Model(flow, a.water), targets_of(a), [], a.dripper_off, a.dose, out=out)
+                guide = Guide(Model(flow, a.water, a.dose, targets_of(a)[-1]), targets_of(a), [], a.dripper_off, a.dose, out=out)
             guide.feed(d)
             if d.get("type") == "conn" and d.get("state") in ("disconnected", "gone") and guide.doff_seen:
                 out("Запись закончилась.")

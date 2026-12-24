@@ -28,11 +28,12 @@ and the weight stream alone. No machine learning: the flow is short and almost l
      "off again" or "off with the cup".
    - Steps done in portions (`dose`, `kettle_fill`, `grounds_in`) are summed and spoken once the
      weight has not moved for 2.5 s (beans: 12 s, or at once when within 0.3 g of the recipe dose).
-4. **Choice.** For each possible step: prior (how often it follows the current step, plus one
+4. **The recipe is the stable point.** Beans and the grounds in the dripper are expected at the recipe dose (`--dose`, bandwidth 0.4 g: a tenth under or over is normal); the kettle gets the brew water (last target) plus ~10 g for evaporation (bandwidth 6 g). Less water in the kettle than the brew needs is said: "Мало, на заварку нужно 200".
+5. **Choice.** For each possible step: prior (how often it follows the current step, plus one
    skipped step at 0.3, plus a small floor for the unexpected) times how close the weight change is
    to that step's examples (kernel with bandwidth 1 g + 3 %). Farther than 4 bandwidths from every
    example: not that step. The best one wins.
-5. **Pours** (scale timer running) are spoken by target: grams and time, next target, its signal
+6. **Pours** (scale timer running) are spoken by target: grams and time, next target, its signal
    time from `--scale-beeps`; then marks at 2:30, 2:45, 3:00, 3:30, 4:00 until the dripper is off.
    "Overflow" only before the dripper is taken off.
 
