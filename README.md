@@ -1,7 +1,42 @@
 # brew-recorder
 
-A hub for coffee devices over Bluetooth LE: one command, `coffee`, runs each device alone or records
-them together into one file, then shows the brew. A home brewing project, not affiliated with the vendors.
+A home coffee lab over Bluetooth LE. One command, `coffee`, records every brew from a smart scale
+and an espresso machine into one file, shows it as a chart, and keeps a labeled archive of real
+brews. A home brewing project, not affiliated with the vendors.
+
+## Why
+
+Taste alone does not say why a cup came out the way it did. With the scale and the machine recorded
+on one clock, every brew leaves numbers next to the tasting notes: dose, when each pour started and
+how much went in, drawdown time, yield, and for espresso the machine's phases and when the pump
+stopped. Comparing brews then becomes comparing curves, and a good recipe can be repeated.
+
+Every recording is labeled event by event (beans weighed, kettle on, cup on, pour 1, dripper off…).
+The labeled archive is the base for the next step: recognizing what happens on the scale by itself.
+The first use of it is a voice guide for V60 that says the next step and confirms it.
+
+## Setup it is used on
+
+| Role | Gear | In this project |
+|---|---|---|
+| Scale | BOOKOO Themis Ultra (firmware V4.0.5) | recorded over BLE: weight, flow, timer; pour signals |
+| Espresso machine | iKape K2 Pro (CERA+ PCM03S, HappyGo app) | recorded and controlled over BLE |
+| Pour-over | Hario V60 01, paper filter, Comandante hand grinder | V60 brews on the scale |
+| Kettle | gooseneck kettle with temperature control | weighed on the scale when the water is measured |
+| Espresso grinder | J-Ultra | not connected |
+| Computer | a Mac, macOS `say` for the voice guide | Linux works for recording too |
+
+## What it does
+
+- **Record a brew**: scale and machine into one JSONL file on one clock. Pour signals: the scale
+  beeps at the planned pour times. The scale switched off ends the recording by itself.
+- **Control the machine**: read its settings and state, set temperature, flow, pre-infusion and
+  extraction, start and stop; stop the pump at a weight read from the scale.
+- **View**: an offline HTML viewer of every recording: weight, flow, labeled events, machine phases.
+- **Label**: a standard for event labels appended to the recording ([docs/labeling.md](docs/labeling.md)).
+- **Voice guide** (experiment): the next step of a V60 brew predicted from the labeled brews,
+  spoken in headphones ([docs/voice.md](docs/voice.md)).
+- **Each device alone**: every documented scale command, machine commands, firmware backup.
 
 | Device | Command | What works |
 |---|---|---|
@@ -11,14 +46,14 @@ them together into one file, then shows the brew. A home brewing project, not af
 Built on [bleak](https://github.com/hbldh/bleak). A new device is one more package, see
 [Adding a device](#adding-a-device).
 
-## Run with uv (macOS / Linux / Windows)
+## Install and run (uv: macOS / Linux / Windows)
 
 ```sh
 uv sync
 uv run coffee scan                             # which known devices are nearby
-uv run coffee record v60 --scale               # record a brew (Ctrl+C to stop, then the viewer opens)
+uv run coffee record v60 --scale               # record a brew; scale off (or Ctrl+C) stops it, the viewer opens
 uv run coffee record espresso --scale --machine   # both into one file, on one clock
-uv run coffee plot                             # viewer: weight, flow, labelled events, all recordings, offline HTML
+uv run coffee plot                             # viewer: weight, flow, labeled events, all recordings
 uv run coffee scale watch                      # one device alone
 uv run coffee machine status
 ```
@@ -29,7 +64,49 @@ per device for a brew. `--help` works at every level.
 Each device accepts one BLE connection: close its phone app first. On macOS the terminal needs
 Bluetooth permission (System Settings → Privacy & Security → Bluetooth).
 
-## Recording
+## A brew, step by step
+
+V60, 13 g, 200 g of water in four pours:
+
+```sh
+# 1. optional: the voice guide, started first; it waits for the new recording
+python3 experiments/predictor/predict.py live --dir "recordings/<lot>/v60" --water bottled \
+    --dose 13 --grind 21 --temp 93 --dripper-off 185
+
+# 2. record; the scale beeps at 0:30, 1:07 and 1:55 of its timer
+uv run coffee record v60-<lot> --scale --scale-beeps 30,67,115 -o "recordings/<lot>/v60" --no-plot
+```
+
+3. Brew. Start the scale timer at the bloom. Switch the scale off at the end: the recording stops
+   10 s later.
+4. Label the recording: `label` lines appended to the same file, then one `brew` line with the
+   settings, pour times, yield and the taste notes ([docs/labeling.md](docs/labeling.md)).
+5. `uv run coffee plot <file>`: the chart with the labels.
+6. Commit the recording. After a labeled V60, `python3 experiments/predictor/predict.py flow`
+   refreshes the voice guide's flow.
+
+Espresso is the same with `--machine` next to `--scale`; see [Recording options](#recording-options) for changing the
+machine's settings and stopping the pump by weight.
+
+## Recordings
+
+`recordings/<lot>/<method>/<date>_<time>_<label>.jsonl`: the raw archive, tracked in git. One JSON
+object per line: `meta`, connection and firmware lines, scale samples (`w`, 10 per second), pour
+signals, machine lines, then the labels and the `brew` summary. Nothing in a recording identifies the
+scale or its owner (no serial number, no BLE address). Line format: `src/coffee/record.py` and the
+`follow.py` of each device.
+
+## Voice guide (experiment)
+
+`experiments/predictor/predict.py` follows a live V60 recording and speaks in headphones (macOS `say`):
+the next step ("Дальше: чашка"), a confirmation when the scale shows it, or its best guess when
+something else happened; pours by target with the next pour time; drawdown marks. The flow of steps
+and the weight of each step are learned from the labeled brews, per water (bottled water is measured
+into the kettle on the scale, tap water is not). Replayed against the labeled V60 brews it gets
+almost every step right with no wrong ones; rules and results in [docs/voice.md](docs/voice.md).
+Phrases are in Russian.
+
+## Recording options
 
 ```sh
 coffee record v60 --scale --scale-beeps 25,55,1:30      # one beep when the scale timer passes each pour time
@@ -50,7 +127,7 @@ coffee record espresso --machine                        # the machine alone (unt
 - The viewer draws a machine strip above the weight (heat-up, pre-infusion, pause, pump, inferred
   backwards from the end of `brewing`) and a dashed line at the pump stop.
 
-File format: `src/coffee/record.py` and the `follow.py` of each device. Labels: [docs/labeling.md](docs/labeling.md).
+Labels: [docs/labeling.md](docs/labeling.md).
 
 ## Scale alone
 
@@ -82,6 +159,15 @@ coffee machine stop
 `set` and `start` heat or pump: check water, portafilter and cup before adding `--yes`. `set` of the
 work parameters is verified on the K2 Pro (2026-12-21); temperature set and start/stop are not yet.
 If the machine is not found, press its button: it sleeps with the radio off.
+
+## Docs
+
+- [docs/labeling.md](docs/labeling.md): labeling standard and event vocabulary.
+- [docs/voice.md](docs/voice.md): the V60 voice guide.
+- [docs/protocol-notes.md](docs/protocol-notes.md): scale protocol details verified on hardware (V3.1.0, V4.0.5).
+- [docs/ikape-k2/](docs/ikape-k2/README.md): the espresso machine: what was verified, protocol reference.
+- [docs/firmware.md](docs/firmware.md), [docs/firmware-re.md](docs/firmware-re.md): scale OTA server, firmware backup, static analysis.
+- [docs/related-projects.md](docs/related-projects.md): other open-source BOOKOO projects.
 
 ## Adding a device
 
