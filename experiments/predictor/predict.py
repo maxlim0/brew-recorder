@@ -33,11 +33,11 @@ Z_MAX = 4.0  # farther from every example than this (in bandwidths): not this ev
 SAY = {  # what happened (confirmation / guess)
     "container_on": "Контейнер для зерна",
     "dose": "Зерно, {g}",
-    "container_off": "Зерно сняли",
+    "container_off": "Зерно взвешено, {dose}",
     "kettle_on": "Чайник",
     "kettle_lid_off": "Крышку сняли",
-    "kettle_fill": "Вода в чайнике, {g}",
-    "kettle_off": "Чайник сняли",
+    "kettle_fill": "",
+    "kettle_off": "В чайнике {water}",
     "cup_on": "Чашка",
     "dripper_on": "Воронка",
     "filter_on": "Фильтр",
@@ -47,16 +47,16 @@ SAY = {  # what happened (confirmation / guess)
     "cup_off": "Чашку сняли",
 }
 OFF_SCALE = {  # steps the scale cannot see, said right after the step they follow
-    "container_off": "Смолоть{grind}.",
+    "container_off": "Смолите зерно.",
     "kettle_off": "Чайник греть{temp}.",
 }
 NEXT = {  # what to do next
     "container_on": "контейнер для зерна",
     "dose": "взвесить зерно",
     "container_off": "убрать зерно",
-    "kettle_on": "чайник",
+    "kettle_on": "чайник, налить {w} грамм воды",
     "kettle_lid_off": "снять крышку",
-    "kettle_fill": "налить воду в чайник",
+    "kettle_fill": "налить {w} грамм воды",
     "kettle_off": "снять чайник",
     "cup_on": "чашка",
     "dripper_on": "воронка",
@@ -218,6 +218,11 @@ def g_(x):
     return f"{n} {plural(n, 'грамм', 'грамма', 'грамм')}"
 
 
+def fmt_g(x):
+    """12.1 -> '12,1 грамма' (one decimal, as read on the scale)."""
+    return f"{str(round(x, 1)).replace('.', ',')} грамма"
+
+
 def t_(sec):
     sec = int(round(sec))
     m, s = divmod(sec, 60)
@@ -249,6 +254,7 @@ class Guide:
         self.doff_seen = False
         self.tsec = 0.0
         self.log = []  # (t, kind, event, delta, text) for eval
+        self.fine, self.base, self.dose_g, self.kettle_g = None, {}, None, None
 
     # --- speech
     def say(self, t, kind, ev, d, text):
@@ -259,11 +265,15 @@ class Guide:
     def next_text(self):
         if self.cur in ("cup_off",):
             return ""
+        if getattr(self, "confirm_only", False):  # stage 1: confirm what was done, predict nothing
+            if self.cur == "container_off" and self.m.water == "bottled":
+                return f" В чайник {int(self.targets[-1] + KETTLE_EXTRA)} грамм воды."
+            return ""
         parts = [self.next_phrase(e) for e in self.expect if e in self.NEXT]
         return " Дальше: " + " или ".join(parts) + "." if parts else ""
 
     def next_phrase(self, e):
-        return self.NEXT[e].format(t0=int(self.targets[0]))
+        return self.NEXT[e].format(t0=int(self.targets[0]), w=int(self.targets[-1] + KETTLE_EXTRA))
 
     def advance(self, ev):
         self.cur = ev
@@ -273,7 +283,10 @@ class Guide:
     def feed(self, d):
         kind = d.get("type")
         if kind == "conn" and d.get("state") == "connected":
-            self.say(d["t"], "conn", None, 0, "Весы на связи." + self.next_text())
+            if getattr(self, "scale_said", False):
+                return
+            self.scale_said = True
+            self.say(d["t"], "conn", None, 0, f"Весы подключены. Взвесь зерно, {g_(self.dose)}.")
             return
         if kind != "w":
             return
@@ -285,8 +298,7 @@ class Guide:
             matched = "timer_start" in self.expect
             self.advance("timer_start")
             self.say(t, "event", "timer_start", 0,
-                     f"Таймер пошёл. Блум до {int(self.targets[0])}." if matched
-                     else f"Таймер пошёл раньше, чем я ждал. Блум до {int(self.targets[0])}.")
+                     f"Таймер. Блум до {int(self.targets[0])}.")
         if ms == 0 and self.timer and self.last_ms > 5000:
             self.timer = False
         if ms > 0:
@@ -303,6 +315,8 @@ class Guide:
                              self.pending[0] == "dose" and abs(self.pending[1] - self.dose) <= DOSE_NEAR):
             self.flush(t)
         lvl = sorted(vals)[len(vals) // 2]
+        if self.level is not None and abs(lvl - self.level) < STEP and max(vals) - min(vals) <= 0.2:
+            self.fine = lvl  # follows additions below the step threshold (a few beans, a last splash)
         if self.level is None:
             self.level = lvl
             return
@@ -372,6 +386,12 @@ class Guide:
             self.say(t, "unknown", None, d, "")
             return
         ev = sc[0][1]
+        if ev in ("dose", "kettle_fill"):
+            self.base[ev] = old  # the amount is read against this level when it is taken off
+        if ev in ("container_off", "kettle_off"):  # final amount: the fine level before the take-off
+            src = "dose" if ev == "container_off" else "kettle_fill"
+            if src in self.base and self.fine is not None:
+                setattr(self, "dose_g" if src == "dose" else "kettle_g", self.fine - self.base[src])
         kind = "confirm" if ev in self.expect else "guess"
         before = (self.cur, self.expect)
         self.advance(ev)
@@ -387,16 +407,20 @@ class Guide:
             self.speak_event(t, ev, d, kind, before)
 
     def event_text(self, ev, d):
-        return self.SAY.get(ev, ev).format(g=g_(d), time=t_(self.tsec))
+        return self.SAY.get(ev, ev).format(g=g_(d), time=t_(self.tsec),
+                                           dose=fmt_g(getattr(self, "dose_g", None) or self.dose),
+                                           water=g_(getattr(self, "kettle_g", None) or 0))
 
     def speak_event(self, t, ev, d, kind, before):
+        if ev in ("dose", "kettle_fill"):  # confirmed when taken off: beans with the container, water with the kettle
+            self.last = (ev, d, t, before)
+            self.say(t, kind, ev, d, "")
+            return
         text = self.event_text(ev, d)
         if ev == "kettle_on":
             text += " с крышкой" if d > 750 else ""
         if ev == "dripper_on" and d > 76.2:
             text += " с фильтром"
-        if ev == "kettle_fill" and d < self.targets[-1]:
-            text += f". Мало, на заварку нужно {int(self.targets[-1])}"
         if kind == "guess":
             text = "Похоже, " + text[0].lower() + text[1:]
         if ev == "dripper_off":
@@ -511,7 +535,8 @@ def live(a):
                 if quiet[0]:
                     quiet[0] = False
                     if guide:
-                        out("Подключился." + guide.next_text())
+                        out("Система на связи." + (f" Весы подключены. Взвесь зерно, {g_(guide.dose)}."
+                                                   if getattr(guide, "scale_said", False) and guide.cur == "start" else ""))
                 f.seek(pos)
                 time.sleep(0.1)
                 continue
@@ -519,6 +544,8 @@ def live(a):
             if d.get("type") == "meta":
                 guide = Guide(Model(flow, a.water, a.dose, targets_of(a)[-1]), targets_of(a), d.get("beeps", []), a.dripper_off, a.dose, a.grind, a.temp, out=out)
                 continue
+            if guide is not None:
+                guide.confirm_only = a.confirm_only
             if guide is None:
                 guide = Guide(Model(flow, a.water, a.dose, targets_of(a)[-1]), targets_of(a), [], a.dripper_off, a.dose, a.grind, a.temp, out=out)
             guide.feed(d)
@@ -546,6 +573,7 @@ def main():
     lv.add_argument("--dose", type=float, default=13.0)
     lv.add_argument("--grind", help="said after the beans come off, e.g. 21")
     lv.add_argument("--temp", help="said after the kettle comes off, e.g. 93")
+    lv.add_argument("--confirm-only", action="store_true", help="stage 1: confirm steps, no next-step predictions")
     a = ap.parse_args()
     if a.cmd == "flow":
         flow = build_flow(v60_files())
