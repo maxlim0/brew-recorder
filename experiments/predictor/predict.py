@@ -47,7 +47,7 @@ SAY = {  # what happened (confirmation / guess)
     "cup_off": "Чашку сняли",
 }
 OFF_SCALE = {  # steps the scale cannot see, said right after the step they follow
-    "container_off": "Смолите зерно.",
+    "container_off": "Смолите зерно{grind}.",
     "kettle_off": "Чайник греть{temp}.",
 }
 NEXT = {  # what to do next
@@ -243,7 +243,7 @@ class Guide:
         self.cur = "start"
         self.expect = model.predict("start")
         self.win = deque()
-        self.recent = deque(maxlen=8)
+        self.recent = deque(maxlen=40)  # ~4 s of raw samples: the shape of a transition
         self.level = None
         self.last = None  # (event, delta, t, state before) of the last classified step
         self.pending = None  # portioned step not spoken yet: [event, delta, t, kind, state before]
@@ -271,6 +271,17 @@ class Guide:
             return ""
         parts = [self.next_phrase(e) for e in self.expect if e in self.NEXT]
         return " Дальше: " + " или ".join(parts) + "." if parts else ""
+
+    def grind_text(self):
+        """Comandante: more clicks = coarser. Said with "grind the beans": keep it or how far to turn it."""
+        if not self.grind:
+            return ""
+        now = getattr(self, "grind_now", None)
+        if now is None or str(now) == str(self.grind):
+            return f", мельница на {self.grind}, не менять"
+        n = int(self.grind) - int(now)
+        clicks = plural(abs(n), "щелчок", "щелчка", "щелчков")
+        return f", мельницу с {now} на {self.grind}, на {abs(n)} {clicks} {'крупнее' if n > 0 else 'мельче'}"
 
     def next_phrase(self, e):
         return self.NEXT[e].format(t0=int(self.targets[0]), w=int(self.targets[-1] + KETTLE_EXTRA))
@@ -360,11 +371,25 @@ class Guide:
                 self.last = (p[0], p[1] + d, t, p[3])
             self.say(t, "merge", p[0], p[1] + (0 if self.pending else d), "")
             return
+        if self.last and self.last[0] == "container_on" and d > 0 and t - self.last[2] < 20:
+            ev0, d0, t0, before = self.last  # no tare after the "container": it was the first portion of beans
+            self.cur, self.expect = before
+            self.base["dose"] = old - d0
+            self.advance("dose")
+            self.pending = ["dose", d0 + d, t, "confirm" if "dose" in before[1] else "guess", before]
+            self.last = None
+            self.say(t, "merge", "dose", d0 + d, "")
+            return
         self.flush(t)
-        # tare: an arrival onto exact zero, or a removal no expected event explains
+        # tare: exact zero after a finger press on the button (the reading jumps up by 20 g or more first);
+        # taking everything off lands on zero too, but the reading only goes down (a few grams of hand press)
         if abs(new) <= 0.15 and abs(old) >= 1.0:
+            trans = [g for tt, g in self.recent if t - STABLE_S - 2.0 <= tt <= t - STABLE_S + 0.05]
+            first0 = next((i for i, g in enumerate(trans) if abs(g) <= 0.15), None)
+            jump = first0 is not None and first0 > 0 and trans[first0 - 1] >= max(old, new) + 10  # spike, then 0.0
+            pressed = bool(trans) and (max(trans) >= max(old, new) + 20 or jump)
             sc = self.m.classify(self.cur, d)
-            if d > 0 or not sc or sc[0][2] > 1.5 or self.m.succ(self.cur).get(sc[0][1], 0) < 0.2:
+            if pressed or d > 0 or not sc:
                 self.say(t, "tare", "tare", d, "")
                 self.last = None
                 return
@@ -412,13 +437,14 @@ class Guide:
                                            water=g_(getattr(self, "kettle_g", None) or 0))
 
     def speak_event(self, t, ev, d, kind, before):
-        if ev in ("dose", "kettle_fill"):  # confirmed when taken off: beans with the container, water with the kettle
+        if ev == "container_on" or ev in ("dose", "kettle_fill"):  # container: may turn out to be beans; beans and
+            # water are confirmed when taken off (with the container, with the kettle)
             self.last = (ev, d, t, before)
             self.say(t, kind, ev, d, "")
             return
         text = self.event_text(ev, d)
         if ev == "kettle_on":
-            text += " с крышкой" if d > 750 else ""
+            text += (" с крышкой" if d > 750 else "") + ". Можно тарировать"
         if ev == "dripper_on" and d > 76.2:
             text += " с фильтром"
         if kind == "guess":
@@ -428,7 +454,7 @@ class Guide:
         self.last = (ev, d, t, before)
         tail = " Можно выключать весы." if ev == "cup_off" else self.next_text()
         if ev in self.OFF_SCALE:
-            tail = " " + self.OFF_SCALE[ev].format(grind=f" на {self.grind}" if self.grind else "",
+            tail = " " + self.OFF_SCALE[ev].format(grind=self.grind_text(),
                                             temp=f" на {self.temp}" if self.temp else "") + tail
         self.say(t, kind, ev, d, text + "." + tail)
 
@@ -546,6 +572,7 @@ def live(a):
                 continue
             if guide is not None:
                 guide.confirm_only = a.confirm_only
+                guide.grind_now = a.grind_now
             if guide is None:
                 guide = Guide(Model(flow, a.water, a.dose, targets_of(a)[-1]), targets_of(a), [], a.dripper_off, a.dose, a.grind, a.temp, out=out)
             guide.feed(d)
@@ -574,6 +601,7 @@ def main():
     lv.add_argument("--grind", help="said after the beans come off, e.g. 21")
     lv.add_argument("--temp", help="said after the kettle comes off, e.g. 93")
     lv.add_argument("--confirm-only", action="store_true", help="stage 1: confirm steps, no next-step predictions")
+    lv.add_argument("--grind-now", help="where the grinder is set now; with --grind the guide says keep it or turn it")
     a = ap.parse_args()
     if a.cmd == "flow":
         flow = build_flow(v60_files())

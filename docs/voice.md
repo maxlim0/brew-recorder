@@ -71,6 +71,24 @@ a container taken off in two moves, a dripper taken off, put back and taken off 
 
 15 spoken steps, all right, nothing wrong or extra; the owner: "very good". The kettle lid was not spoken because the kettle came already without it. Steps the scale cannot see (grinding, heating the kettle) were missing: added as `--grind` / `--temp`. With this brew in the flow: 76 labeled steps, 64 confirmed, 5 guessed right, 0 wrong, 1 extra, 7 missed. Still an experiment: rules stay here, no skill for now.
 
+## Stage 1: confirmation (2026-12-25)
+
+The owner split the guide into two stages: first it confirms what was done (the flow is fully known), the
+next-step prediction comes later. V60 `--confirm-only`:
+
+- start "Система на связи"; "Весы подключены. Взвесь зерно, 13 грамм" (once);
+- beans are confirmed when the container comes off, with the real grams: "Зерно взвешено, 13,1 грамма.
+  Смолите зерно, мельница на 21, не менять" (or "мельницу с 20 на 21, на 1 щелчок крупнее": `--grind`
+  is the recipe, `--grind-now` where the grinder is; Comandante: more clicks = coarser); with bottled water
+  "В чайник 210 грамм воды";
+- "Чайник. Можно тарировать" (25-12 the owner poured 125 g before taring and had to start over);
+- water is confirmed when the kettle comes off: "В чайнике 215 грамм. Чайник греть на 93" (the owner likes
+  the temperature reminder there); no "too little" remarks;
+- tare is silent; a tare is a finger press (the reading jumps up, then exact 0.0); everything taken off
+  also lands on zero but only goes down;
+- a "container" followed by more weight without a tare was the first portion of beans (the scale is often
+  switched on with the empty container on it).
+
 ## Espresso (experiment, 2026-12-25)
 
 `experiments/predictor/espresso.py live --dir "recordings/<lot>/espresso" --dose 12 --grind 113 --stop-at 14 --yield 24 --sugar 5 --juice 125`
