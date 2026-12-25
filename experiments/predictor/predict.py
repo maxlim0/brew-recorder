@@ -266,8 +266,6 @@ class Guide:
         if self.cur in ("cup_off",):
             return ""
         if getattr(self, "confirm_only", False):  # stage 1: confirm what was done, predict nothing
-            if self.cur == "container_off" and self.m.water == "bottled":
-                return f" В чайник {int(self.targets[-1] + KETTLE_EXTRA)} грамм воды."
             return ""
         parts = [self.next_phrase(e) for e in self.expect if e in self.NEXT]
         return " Дальше: " + " или ".join(parts) + "." if parts else ""
@@ -390,7 +388,10 @@ class Guide:
             pressed = bool(trans) and (max(trans) >= max(old, new) + 20 or jump)
             sc = self.m.classify(self.cur, d)
             if pressed or d > 0 or not sc:
-                self.say(t, "tare", "tare", d, "")
+                # tare is silent, except on the kettle: that is when the water goes in
+                text = f"Налей {int(self.targets[-1] + KETTLE_EXTRA)} грамм воды." \
+                    if self.cur in ("kettle_on", "kettle_lid_off") else ""
+                self.say(t, "tare", "tare", d, text)
                 self.last = None
                 return
         # pours while the timer runs are spoken by brew()
@@ -453,7 +454,9 @@ class Guide:
             self.doff_seen = True
         self.last = (ev, d, t, before)
         tail = " Можно выключать весы." if ev == "cup_off" else self.next_text()
-        if ev in self.OFF_SCALE:
+        if ev == "kettle_off" and (self.kettle_g or 0) < self.targets[-1]:
+            tail = ""  # not the brew water (poured back, refilled): no heating yet
+        elif ev in self.OFF_SCALE:
             tail = " " + self.OFF_SCALE[ev].format(grind=self.grind_text(),
                                             temp=f" на {self.temp}" if self.temp else "") + tail
         self.say(t, kind, ev, d, text + "." + tail)
