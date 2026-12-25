@@ -87,16 +87,16 @@ def water_of(lines):
     return "tap" if not w or w.startswith("tap") else "bottled"
 
 
-def v60_files():
+def v60_files(method="v60"):
     return sorted(p for p in (ROOT / "recordings").rglob("*.jsonl")
-                  if p.parent.name == "v60" and any(d.get("type") == "label" for d in read(p)))
+                  if p.parent.name == method and any(d.get("type") == "label" for d in read(p)))
 
 
-def steps_of(lines):
+def steps_of(lines, noise=NOISE):
     """Labeled flow: [(event, signed grams or None)], noise dropped, a repeated event merged."""
     out = []
     for d in lines:
-        if d.get("type") != "label" or d["event"] in NOISE:
+        if d.get("type") != "label" or d["event"] in noise:
             continue
         if out and out[-1][0] == d["event"] and d.get("g") is not None and out[-1][1] is not None:
             out[-1] = (d["event"], out[-1][1] + d["g"])
@@ -105,12 +105,12 @@ def steps_of(lines):
     return out
 
 
-def build_flow(files):
+def build_flow(files, noise=NOISE):
     trans = {"bottled": defaultdict(Counter), "tap": defaultdict(Counter)}
     grams = defaultdict(list)
     for f in files:
         lines = read(f)
-        seq = steps_of(lines)
+        seq = steps_of(lines, noise)
         w = water_of(lines)
         prev = "start"
         for ev, g in seq:
@@ -131,8 +131,12 @@ def build_flow(files):
 # ---------- model ----------
 
 class Model:
-    def __init__(self, flow, water, dose=None, brew_water=None):
+    RAMP = RAMP
+
+    def __init__(self, flow, water, dose=None, brew_water=None, ramp=None):
         self.f, self.water = flow, water
+        if ramp:
+            self.RAMP = ramp
         # the recipe is the stable point: beans (and grounds) = dose, kettle = brew water + ~10 g
         self.recipe = {}
         if dose:
@@ -156,7 +160,7 @@ class Model:
         if self.water == "tap":
             for e in KETTLE:
                 p.pop(e, None)
-        p.pop(cur, None) if cur not in RAMP else None
+        p.pop(cur, None) if cur not in self.RAMP else None
         tot = sum(p.values())
         out = {e: (v / tot if tot else 0) for e, v in p.items()}
         for e in out:
@@ -172,7 +176,7 @@ class Model:
             return 0.0, 99
         best, z_min = 0.0, 99
         top = max(xs, key=abs)
-        if ev in RAMP and d * top > 0 and abs(d) <= abs(top) * 1.1:  # a first portion of it
+        if ev in self.RAMP and d * top > 0 and abs(d) <= abs(top) * 1.1:  # a first portion of it
             best, z_min = 0.5 / abs(top) * len(xs), 0.0
         for x in xs:
             h = h_fixed or 1.0 + 0.03 * abs(x)
@@ -225,6 +229,8 @@ def t_(sec):
 # ---------- guide ----------
 
 class Guide:
+    RAMP, SAY, NEXT, OFF_SCALE = RAMP, SAY, NEXT, OFF_SCALE
+
     def __init__(self, model, targets, beeps, dripper_off=None, dose=13.0, grind=None, temp=None, out=print):
         self.m, self.targets, self.beeps, self.doff, self.dose = model, targets, beeps, dripper_off, dose
         self.grind, self.temp = grind, temp
@@ -253,8 +259,11 @@ class Guide:
     def next_text(self):
         if self.cur in ("cup_off",):
             return ""
-        parts = [NEXT[e].format(t0=int(self.targets[0])) for e in self.expect if e in NEXT]
+        parts = [self.next_phrase(e) for e in self.expect if e in self.NEXT]
         return " Дальше: " + " или ".join(parts) + "." if parts else ""
+
+    def next_phrase(self, e):
+        return self.NEXT[e].format(t0=int(self.targets[0]))
 
     def advance(self, ev):
         self.cur = ev
@@ -328,7 +337,7 @@ class Guide:
     def step(self, t, old, new):
         d = new - old
         # one more portion of what is being portioned now (or was just spoken)
-        p = self.pending or (self.last if self.last and self.last[0] in RAMP else None)
+        p = self.pending or (self.last if self.last and self.last[0] in self.RAMP else None)
         if p and t - p[2] < 25 and d * p[1] > 0:
             if self.pending:
                 self.pending[1] += d
@@ -366,7 +375,7 @@ class Guide:
         kind = "confirm" if ev in self.expect else "guess"
         before = (self.cur, self.expect)
         self.advance(ev)
-        if ev in RAMP:
+        if ev in self.RAMP:
             self.pending = [ev, d, t, kind, before]
             return
         self.speak_event(t, ev, d, kind, before)
@@ -377,8 +386,11 @@ class Guide:
             self.pending = None
             self.speak_event(t, ev, d, kind, before)
 
+    def event_text(self, ev, d):
+        return self.SAY.get(ev, ev).format(g=g_(d), time=t_(self.tsec))
+
     def speak_event(self, t, ev, d, kind, before):
-        text = SAY.get(ev, ev).format(g=g_(d), time=t_(self.tsec))
+        text = self.event_text(ev, d)
         if ev == "kettle_on":
             text += " с крышкой" if d > 750 else ""
         if ev == "dripper_on" and d > 76.2:
@@ -391,8 +403,8 @@ class Guide:
             self.doff_seen = True
         self.last = (ev, d, t, before)
         tail = " Можно выключать весы." if ev == "cup_off" else self.next_text()
-        if ev in OFF_SCALE:
-            tail = " " + OFF_SCALE[ev].format(grind=f" на {self.grind}" if self.grind else "",
+        if ev in self.OFF_SCALE:
+            tail = " " + self.OFF_SCALE[ev].format(grind=f" на {self.grind}" if self.grind else "",
                                             temp=f" на {self.temp}" if self.temp else "") + tail
         self.say(t, kind, ev, d, text + "." + tail)
 
@@ -468,7 +480,10 @@ def live(a):
         while True:
             text = q.get()
             if not os.environ.get("PREDICT_MUTE"):  # for tests: print only
-                subprocess.run(["say", text])
+                try:
+                    subprocess.run(["say", text], timeout=30)  # a hung say (headphones switching) must not block the queue
+                except subprocess.TimeoutExpired:
+                    pass
 
     def out(text):
         print(f"[{time.strftime('%H:%M:%S')}] {text}{'  (silent)' if quiet[0] else ''}", flush=True)

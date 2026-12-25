@@ -70,3 +70,23 @@ a container taken off in two moves, a dripper taken off, put back and taken off 
 ## First live run (2026-12-24 18:37, Bule Hora, bottled water)
 
 15 spoken steps, all right, nothing wrong or extra; the owner: "very good". The kettle lid was not spoken because the kettle came already without it. Steps the scale cannot see (grinding, heating the kettle) were missing: added as `--grind` / `--temp`. With this brew in the flow: 76 labeled steps, 64 confirmed, 5 guessed right, 0 wrong, 1 extra, 7 missed. Still an experiment: rules stay here, no skill for now.
+
+## Espresso (experiment, 2026-12-25)
+
+`experiments/predictor/espresso.py live --dir "recordings/<lot>/espresso" --dose 12 --grind 113 --stop-at 14 --yield 24 --sugar 5 --juice 125`
+(or `--file` to follow a recording already running). Step prediction does not work for espresso prep:
+the scale on the machine's stand moves and swings (replay: 78 extra phrases on 65 labeled steps). So the
+espresso guide speaks fixed, confident points only:
+
+- start: "Система готова. Жду запись"; once caught up: "Система готова", what is connected, the machine's
+  settings, the next step;
+- machine: "Машина на связи"; settings "изменил под рецепт" / "уже стояли под рецепт" with the values, or
+  "не приняты" (from `k2_set` against the first `k2_settings`); every espresso;
+- beans: the reading stays within 1 g of the dose for 2.5 s; when the container comes off, the final dose
+  (the level before, sub-step creep included) and "Смолоть на 113";
+- cup (+170…245 g), cup off, sugar (1.5–10 g after the cup, spoken 5 s after the last spoonful);
+- a tare (exact zero) is silent;
+- shot: "Машина пошла" (`k2` brewing), "Таймер пошёл", first drop (0.5 g above the reading at the timer
+  start), 10 g with the time, "Насос стоп" (`k2_stop`), the yield "снимай чашку", then juice (50–180 g).
+
+A hung `say` (headphones switching) is skipped after 30 s instead of blocking the queue.
