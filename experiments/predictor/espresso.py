@@ -215,8 +215,7 @@ class EspressoGuide(P.Guide):
             return
         if kind == "k2" and d.get("state") == "brewing" and not self.timer and not self.shot_done:
             self.brewing = True
-            self.say(d["t"], "machine", None, 0, "Машина пошла. Тару больше не жать, "
-                     "таймер весов на основном проливе.")
+            self.say(d["t"], "machine", None, 0, "Машина пошла.")
             return
         if kind == "k2_stop":
             self.say(d["t"], "machine", None, d.get("g", 0),
