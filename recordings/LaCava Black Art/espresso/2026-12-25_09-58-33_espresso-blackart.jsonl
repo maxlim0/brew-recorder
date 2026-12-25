@@ -7708,18 +7708,18 @@
 {"type": "label", "event": "prep", "t0": 494.9, "t1": 507.3, "note": "reading 192 -> ~160 with hand contact for 11 s, back to 192.1"}
 {"type": "label", "event": "bump", "t0": 621.2, "t1": 622.2, "note": "cup lifted and put back (dip to 56), 191.9"}
 {"type": "label", "event": "add_in", "t0": 626.8, "t1": 636.3, "g": 5.3, "note": "brown sugar into the empty cup (recipe 5 g); 191.9 -> 197.2 in spoonfuls"}
-{"type": "label", "event": "prep", "t0": 711.2, "t1": 725.3, "note": "tare with the cup at 713.3 (spike 205 -> 0), then the scale moved to the machine stand (swings to -440), cup off; settled about -0.4"}
-{"type": "label", "event": "cup_on", "t0": 728.9, "t1": 729.6, "g": 194.5, "item": "cup-main-white-200", "note": "cup with 5.3 g sugar on the scale on the machine stand; reads 194.5, not 197.2 (uneven stand); drifts to 197.8 by 751"}
+{"type": "label", "event": "prep", "t0": 711.2, "t1": 725.3, "note": "tare with the cup and sugar on (713.3, spike 205 -> 0), then the scale carried to the machine stand with the cup (swings to -440); owner: the cup stayed on the scale the whole time. Settled about -0.4"}
+{"type": "label", "event": "scale_moved", "t0": 728.9, "t1": 729.6, "g": 194.5, "note": "reading jumped -0.4 -> 194.5 on the machine stand although the cup never left the scale (owner); likely the zero shifted while the scale was carried/pressed; drifts to 197.8 by 751. Not a cup_on"}
 {"type": "label", "event": "prep", "t0": 751.5, "t1": 760.9, "note": "hands on the stand, spikes to 260 (portafilter and cup set)"}
 {"type": "label", "event": "tare", "t0": 761.8, "t1": 762.0, "note": "spike 291 -> 0; machine brewing from 761.1 (button), 86 C"}
-{"type": "label", "event": "preinfusion_drip", "t0": 763.9, "t1": 789.7, "g_to": 5.4, "note": "reading creeps 3.2 -> 5.4 during heat-up, soak and pause (machine 761-791); stand settling or drips, uncertain"}
+{"type": "label", "event": "preinfusion_drip", "t0": 763.9, "t1": 789.7, "g_to": 5.4, "note": "reading creeps 3.2 -> 5.4 during heat-up, soak and pause (machine 761-791). Owner: coffee started flowing out during pre-infusion this time (not on 23-12 with the same 10 + 10) -> soak 8 next"}
 {"type": "label", "event": "tare", "t0": 791.3, "t1": 791.4, "note": "spike 51.5 -> 0, at the inferred start of the main pump"}
 {"type": "label", "event": "bump", "t0": 795.4, "t1": 795.8, "note": "spike 101.7 from the timer button"}
 {"type": "label", "event": "timer_start", "t0": 795.9, "t1": 796.0, "timer": 0.0}
 {"type": "label", "event": "first_drop", "t0": 796.8, "t1": 796.8, "g": 0.5, "timer": 0.8, "s_from_drop": 0.0, "note": "12.1 g, J-Ultra 113, 92 C, flow 3, soak 10 + pause 10, extraction 80 (k2_settings, already set)"}
 {"type": "label", "event": "pump_main", "n": 1, "t0": 796.8, "t1": 806.5, "g_to": 18.1, "timer": [0.8, 10.5], "s_from_drop": [0.0, 9.7], "note": "≈1.9 g/s (0.6 at 797.0 -> 17.4 at 806.0), faster than 23-12 (1.64)"}
 {"type": "label", "event": "pump_stop", "t0": 806.52, "t1": 806.52, "g": 18.1, "timer": 10.5, "s_from_drop": 9.7, "note": "by weight: k2_stop sent at 805.42 at 15.2 g (target 14; reading crossed 14 at ~805.0), machine standby 1.1 s later"}
-{"type": "label", "event": "drip_tail", "t0": 806.5, "t1": 837.8, "g_to": 23.8, "timer": [10.5, 41.8], "note": "+5.7 g after the pump stop (24 % of the yield)"}
+{"type": "label", "event": "drip_tail", "t0": 806.5, "t1": 837.8, "g_to": 23.8, "timer": [10.5, 41.8], "note": "+5.7 g after the pump stop (24 % of the yield), 31 s; owner: the pump seemed to stop too early, it kept dripping longer than it should"}
 {"type": "label", "event": "cup_off", "t0": 837.9, "t1": 839.2, "timer": 41.9, "g": -206.5, "item": "cup-main-white-200", "note": "taken off at 23.8 g (guide said 24 at 23.5)"}
 {"type": "label", "event": "scale_moved", "t0": 840.8, "t1": 842.8, "note": "scale pulled out from under the machine, settles -189.4"}
 {"type": "label", "event": "cup_on", "t0": 847.2, "t1": 847.9, "g": 223.4, "item": "cup-main-white-200", "note": "cup with sugar and the shot back on the scale"}

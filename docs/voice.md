@@ -75,18 +75,22 @@ a container taken off in two moves, a dripper taken off, put back and taken off 
 
 `experiments/predictor/espresso.py live --dir "recordings/<lot>/espresso" --dose 12 --grind 113 --stop-at 14 --yield 24 --sugar 5 --juice 125`
 (or `--file` to follow a recording already running). Step prediction does not work for espresso prep:
-the scale on the machine's stand moves and swings (replay: 78 extra phrases on 65 labeled steps). So the
-espresso guide speaks fixed, confident points only:
+the scale on the machine's stand moves and swings (replay: 78 extra phrases on 65 labeled steps). The
+espresso guide follows fixed phases: beans → cup → sugar → ready → shot → juice.
 
-- start: "Система готова. Жду запись"; once caught up: "Система готова", what is connected, the machine's
-  settings, the next step;
-- machine: "Машина на связи"; settings "изменил под рецепт" / "уже стояли под рецепт" with the values, or
-  "не приняты" (from `k2_set` against the first `k2_settings`); every espresso;
-- beans: the reading stays within 1 g of the dose for 2.5 s; when the container comes off, the final dose
-  (the level before, sub-step creep included) and "Смолоть на 113";
-- cup (+170…245 g), cup off, sugar (1.5–10 g after the cup, spoken 5 s after the last spoonful);
-- a tare (exact zero) is silent;
-- shot: "Машина пошла" (`k2` brewing), "Таймер пошёл", first drop (0.5 g above the reading at the timer
-  start), 10 g with the time, "Насос стоп" (`k2_stop`), the yield "снимай чашку", then juice (50–180 g).
+Owner's rules after the first live run (it confused steps, said wrong ones and missed important points):
+
+- **Recipe amounts are the checkpoints.** Beans and sugar are spoken when they reach the recipe within
+  0.1 g ("Зерно, 12 грамм. По рецепту."), juice within 5 g of the recipe (120–130). Never intermediate
+  values (2, 3 g of sugar). A value off the recipe only after 20 s with no change (the owner changed the
+  target on the fly), or when the beans container comes off without the recipe reached.
+- **Tare is its own event**: "Тара." with the next step. A tare never reads as "cup taken off".
+- The beans container lifted to scoop from the jar and put back is not "beans off": that waits 8 s.
+- After the sugar the cup is not reported moving: the scale is carried to the machine with the cup on it.
+- Start: "Система готова. Жду запись"; once caught up: "Система готова", what is connected, the machine's
+  settings, the next step. Machine: "Машина на связи"; settings "изменил под рецепт" / "уже стояли под
+  рецепт" with the values, or "не приняты"; every espresso. Scale connection said once.
+- Shot: "Машина пошла" (`k2` brewing), "Таймер пошёл", first drop (0.5 g above the reading at the timer
+  start), 10 g with the time, "Насос стоп" (`k2_stop`), the yield "снимай чашку".
 
 A hung `say` (headphones switching) is skipped after 30 s instead of blocking the queue.
