@@ -47,7 +47,7 @@ SAY = {  # what happened (confirmation / guess)
     "cup_off": "Чашку сняли",
 }
 OFF_SCALE = {  # steps the scale cannot see, said right after the step they follow
-    "container_off": "Смолите зерно{grind}.",
+    "container_off": "Смолите зерно.",
     "kettle_off": "Чайник греть{temp}.",
 }
 NEXT = {  # what to do next
@@ -270,6 +270,10 @@ class Guide:
         parts = [self.next_phrase(e) for e in self.expect if e in self.NEXT]
         return " Дальше: " + " или ".join(parts) + "." if parts else ""
 
+    def scale_text(self):
+        g = self.grind_text()
+        return "Весы подключены." + (f" {g[2:].capitalize()}." if g else "") + f" Взвесь зерно, {g_(self.dose)}."
+
     def grind_text(self):
         """Comandante: more clicks = coarser. Said with "grind the beans": keep it or how far to turn it."""
         if not self.grind:
@@ -295,7 +299,7 @@ class Guide:
             if getattr(self, "scale_said", False):
                 return
             self.scale_said = True
-            self.say(d["t"], "conn", None, 0, f"Весы подключены. Взвесь зерно, {g_(self.dose)}.")
+            self.say(d["t"], "conn", None, 0, self.scale_text())
             return
         if kind != "w":
             return
@@ -341,13 +345,18 @@ class Guide:
             if x not in self.hit and g >= x - 1:
                 self.hit.add(x)
                 if i + 1 < len(tg):
-                    nxt = f" Следующий до {int(tg[i + 1])}" + (f", сигнал {t_(self.beeps[i])}." if i < len(self.beeps) else ".")
+                    word = "время" if getattr(self, "voice_pours", False) else "сигнал"
+                    nxt = f" Следующий до {int(tg[i + 1])}" + (f", {word} {t_(self.beeps[i])}." if i < len(self.beeps) else ".")
                     self.say(t, "pour", None, g, f"{int(x)}, {t_(self.tsec)}.{nxt}")
                 else:
                     when = f", ориентир {t_(self.doff)}" if self.doff else ""
                     self.say(t, "pour", None, g, f"{int(x)}, {t_(self.tsec)}. Всё налито. Дальше: снять воронку{when}.")
                     self.advance("pours_done")
                     self.expect = ["dripper_off"]
+        for i, at in enumerate(self.beeps if getattr(self, "voice_pours", False) else []):
+            if i + 1 < len(tg) and ("pour", i) not in self.hit and self.tsec >= at and tg[i + 1] not in self.hit:
+                self.hit.add(("pour", i))
+                self.say(t, "pour", None, g, f"Лей до {int(tg[i + 1])}.")
         if g > tg[-1] + 6 and "over" not in self.hit:
             self.hit.add("over")
             self.say(t, "pour", None, g, f"Перелив, уже {int(g)}.")
@@ -445,7 +454,7 @@ class Guide:
             return
         text = self.event_text(ev, d)
         if ev == "kettle_on":
-            text += (" с крышкой" if d > 750 else "") + ". Можно тарировать"
+            text, kind = "Чайник, тара", "confirm"  # unmistakable by weight; the owner tares it next
         if ev == "dripper_on" and d > 76.2:
             text += " с фильтром"
         if kind == "guess":
@@ -564,7 +573,7 @@ def live(a):
                 if quiet[0]:
                     quiet[0] = False
                     if guide:
-                        out("Система на связи." + (f" Весы подключены. Взвесь зерно, {g_(guide.dose)}."
+                        out("Система на связи." + (" " + guide.scale_text()
                                                    if getattr(guide, "scale_said", False) and guide.cur == "start" else ""))
                 f.seek(pos)
                 time.sleep(0.1)
@@ -576,6 +585,8 @@ def live(a):
             if guide is not None:
                 guide.confirm_only = a.confirm_only
                 guide.grind_now = a.grind_now
+                if a.pours and not guide.beeps:
+                    guide.beeps, guide.voice_pours = [float(x) for x in a.pours.split(",")], True
             if guide is None:
                 guide = Guide(Model(flow, a.water, a.dose, targets_of(a)[-1]), targets_of(a), [], a.dripper_off, a.dose, a.grind, a.temp, out=out)
             guide.feed(d)
@@ -604,6 +615,7 @@ def main():
     lv.add_argument("--grind", help="said after the beans come off, e.g. 21")
     lv.add_argument("--temp", help="said after the kettle comes off, e.g. 93")
     lv.add_argument("--confirm-only", action="store_true", help="stage 1: confirm steps, no next-step predictions")
+    lv.add_argument("--pours", help="pour start times in s, e.g. 33,77,123: the guide says 'Лей до 100' then (no scale beeps)")
     lv.add_argument("--grind-now", help="where the grinder is set now; with --grind the guide says keep it or turn it")
     a = ap.parse_args()
     if a.cmd == "flow":

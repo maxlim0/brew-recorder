@@ -84,6 +84,11 @@ next-step prediction comes later. V60 `--confirm-only`:
 - "Чайник. Можно тарировать" (25-12 the owner poured 125 g before taring and had to start over);
 - water is confirmed when the kettle comes off: "В чайнике 215 грамм. Чайник греть на 93" (the owner likes
   the temperature reminder there); no "too little" remarks;
+- owner's fixes after the first confirm-only run (25-12): the grinder goes into the scale phrase ("Весы
+  подключены. Мельница на 21, не менять. Взвесь зерно, 13 грамм": the grinder is set before the beans);
+  the kettle is two words, "Чайник, тара", also when the model is not sure; "Налей 210 грамм воды" after
+  the tare on the kettle; with the guide the scale does not beep (beeps and speech clash): `--pours
+  33,77,123` makes the guide say "Лей до 100" at those times and "Следующий до 100, время 33 секунды";
 - tare is silent; a tare is a finger press (the reading jumps up, then exact 0.0); everything taken off
   also lands on zero but only goes down;
 - a "container" followed by more weight without a tare was the first portion of beans (the scale is often
