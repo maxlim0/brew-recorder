@@ -156,6 +156,9 @@ class EspressoGuide(P.Guide):
         elif ph == "juice" and not self.juice_said:
             if self.juice_base is None or med - self.juice_base < 20:
                 self.juice_base = med  # level before the juice (cup with the shot, after a tare or not)
+            if med - self.juice_base >= 170:  # the cup with the shot put back (≈220 g), not juice poured
+                self.juice_base, self.m_amount = med, None
+                return
             amt, target, tol, name = med - self.juice_base, self.juice, 5.0, "Сок"
             if amt < 20:
                 return
@@ -169,9 +172,9 @@ class EspressoGuide(P.Guide):
         if ph == "beans":
             return  # confirmed when the container comes off
         if ph == "sugar":
-            # measured = settled: 3 s unchanged near the recipe, or 10 s unchanged off it
+            # measured = settled: 5 s unchanged near the recipe, or 10 s unchanged off it
             near = abs(amt - target) <= 0.5
-            if t - self.m_since >= (3 if near else 10) and amt >= 0.5:
+            if t - self.m_since >= (5 if near else 10) and amt >= 0.5:
                 self.say_sugar(t, amt)
             return
         if not self.juice_said and t - self.m_since >= 10:  # poured and left standing

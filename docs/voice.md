@@ -129,7 +129,7 @@ Same confirm-only rules as V60, for every espresso (not only the bumble):
 | scale connects | "Весы подключены. Мельница на 113, не менять. Взвесь зерно, 12 грамм." |
 | container with beans off for 8 s | "Зерно взвешено, 12,1 грамма. Смолите зерно." |
 | cup on the scale | "Чашка." |
-| sugar settled (3 s near the recipe, 10 s off it, or a tare) | "Сахар, 5,3 грамма." ("Добавка" without sugar in the recipe) |
+| sugar settled (5 s near the recipe, 10 s off it, or a tare) | "Сахар, 5,3 грамма." ("Добавка" without sugar in the recipe) |
 | tare | silent |
 | machine brewing | "Машина пошла." |
 | scale timer | "Таймер." |
