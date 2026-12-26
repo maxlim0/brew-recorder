@@ -142,5 +142,6 @@ No first drop, no 10 g, no "next" hints.
 
 Scale autopilot (`coffee record ... --machine-auto-scale`): the recorder tares 2 s after the machine starts
 brewing and starts the scale timer at the expected main pump (heat-up 4.6 s + 1.6 s per degree, then soak and
-pause), so the owner presses nothing; the guide's "Таймер." follows the scale timer as before.
+pause, minus 1.5 s so the scale takes the command in time), so the owner presses nothing; not yet tried live:
+before the next espresso the owner wants a test run; the guide's "Таймер." follows the scale timer as before.
 

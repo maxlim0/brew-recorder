@@ -6121,8 +6121,8 @@
 {"type": "label", "event": "bump", "t0": 575.0, "t1": 583.9, "note": "reading 24.4 -> 27.8: hand on the cup/stand before lifting"}
 {"type": "label", "event": "cup_off", "t0": 584.0, "t1": 584.5, "note": "cup lifted from the stand; zero on the stand had shifted (reads -181.8), so the shot weight comes from the free scale: cup+sugar+shot 222.6 at 592.6 -> shot ≈26.1 g"}
 {"type": "label", "event": "scale_moved", "t0": 587.2, "t1": 590.1, "note": "scale pulled out from under the machine, settles -188.0"}
-{"type": "label", "event": "bump", "t0": 591.5, "t1": 594.8, "note": "cup with the shot put on (222.6) and lifted again (stirring)"}
-{"type": "label", "event": "cup_on", "t0": 620.5, "t1": 621.8, "g": 222.5, "item": "cup-main-white-200", "note": "cup with sugar and the shot back"}
+{"type": "label", "event": "bump", "t0": 591.5, "t1": 594.8, "note": "cup with the shot put on (222.6) and lifted again: stirred off the scale 593.6-620.5 (owner); 23-12 and 25-12 stirred on the scale"}
+{"type": "label", "event": "cup_on", "t0": 620.5, "t1": 621.8, "g": 222.5, "item": "cup-main-white-200", "note": "cup with sugar and the stirred shot back"}
 {"type": "label", "event": "tare", "t0": 622.1, "t1": 622.2}
 {"type": "label", "event": "bump", "t0": 624.2, "t1": 624.7, "note": "button spikes; second tare/timer reset to 0.0"}
 {"type": "label", "event": "add_in", "t0": 629.9, "t1": 634.8, "g": 124.6, "note": "fresh orange juice onto the shot with sugar (recipe ≈125); live guide said 'Сок, 222' at 594.8 (bug: the cup with the shot counted as juice; fixed after)"}

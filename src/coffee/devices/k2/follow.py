@@ -15,7 +15,7 @@ the viewer needs weight data, so it does not show such a file. Lines it writes:
 Scale autopilot (`--machine-auto-scale`, needs --scale): the owner tares the cup before the main pump
 and starts the scale timer on it; this does it instead. Tare 2 s after the machine starts brewing (it
 heats first, nothing drips yet), so pre-infusion drips count in the yield; the timer at the expected
-main pump start: heat-up 4.6 + 1.6 s per degree from the start temperature to the set one (fits five
+main pump start minus 1.5 s: heat-up 4.6 + 1.6 s per degree from the start temperature to the set one (fits five
 shots of 22-26 Dec within about 1 s), then soak and pause. If the scale shows a steady stream earlier
 (+0.8 g in each of two seconds), the timer starts then. Nothing is sent if the scale timer already runs.
 
@@ -50,6 +50,7 @@ from .cli import Machine, flat, is_machine, parse_settings
 if TYPE_CHECKING:
     from ...record import Session
 
+LEAD_S = 1.5  # timer this much before the expected main pump (owner, 26-12: a bit earlier)
 POLL_S = 3.0  # ask for the state if the machine has not pushed one for this long
 SCAN_S = 15.0
 STOP_TRIES = 6
@@ -223,7 +224,7 @@ async def autopilot(session: Session, start_c: float, settings: dict, brewing) -
 
     session.on_weight.append(on_weight)
     try:
-        left = t0 + due - 0.5 - session.t()  # the owner presses it a moment before the pump
+        left = t0 + due - LEAD_S - session.t()  # early enough for the scale to take the command
         try:
             await asyncio.wait_for(flow.wait(), max(0.0, left))
             why = "flow"
