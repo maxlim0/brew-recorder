@@ -117,3 +117,26 @@ Owner's rules after the first live run (it confused steps, said wrong ones and m
   start), 10 g with the time, "Насос стоп" (`k2_stop`), the yield "снимай чашку".
 
 A hung `say` (headphones switching) is skipped after 30 s instead of blocking the queue.
+
+### Espresso, stage 1 (2026-12-26)
+
+Same confirm-only rules as V60, for every espresso (not only the bumble):
+
+| when | phrase |
+|---|---|
+| guide catches up with the recording | "Система на связи." (+ machine and scale lines if already there) |
+| machine settings set / not accepted | "Машина настроена под рецепт." / "Машина не приняла настройки, проверь." (no values, once) |
+| scale connects | "Весы подключены. Мельница на 113, не менять. Взвесь зерно, 12 грамм." |
+| container with beans off for 8 s | "Зерно взвешено, 12,1 грамма. Смолите зерно." |
+| cup on the scale | "Чашка." |
+| sugar settled (3 s near the recipe, 10 s off it, or a tare) | "Сахар, 5,3 грамма." ("Добавка" without sugar in the recipe) |
+| tare | silent |
+| machine brewing | "Машина пошла." |
+| scale timer | "Таймер." |
+| pump stopped by weight | "Насос стоп." |
+| target yield | "24, снимай чашку." |
+| juice: full cup lifted or 10 s standing | "Сок, 129 грамм." |
+| scale off | "Запись закончилась." |
+
+No first drop, no 10 g, no "next" hints.
+

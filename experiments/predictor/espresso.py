@@ -100,15 +100,18 @@ class EspressoGuide(P.Guide):
         if ph == "shot":
             return
         if abs(new) <= 0.15 and abs(old) >= 1.0:  # a tare lands on exact zero
+            if ph == "sugar" and self.m_amount and self.m_amount >= 0.5:
+                self.say_sugar(t, self.m_amount)
             self.measure_reset(t)
-            nxt = {"beans": f" Дальше: зерно, {P.g_(self.dose)}.", "sugar": f" Дальше: сахар, {P.g_(self.sugar)}.",
-                   "ready": "" if self.brewing else " Дальше: старт машины.",
-                   "juice": f" Дальше: сок, {P.g_(self.juice)}."}.get(ph, "")
-            if ph == "sugar":
+            if ph == "sugar" and not self.sugar_said:
                 self.cup_level = 0.0
             if ph == "juice":
                 self.juice_base = 0.0
-            self.say(t, "tare", "tare", d, "Тара." + nxt)
+            self.say(t, "tare", "tare", d, "")  # tare is never spoken
+            return
+        if ph == "juice" and d < -150 and not self.juice_said and self.m_amount and self.m_amount >= 20:
+            self.juice_said = True  # cup lifted with the juice in it (a full cup weighs over 300)
+            self.say(t, "confirm", "add_in", self.m_amount, f"Сок, {P.g_(self.m_amount)}.")
             return
         if abs(d) > 300:  # the scale lifted or carried
             return
@@ -119,7 +122,7 @@ class EspressoGuide(P.Guide):
             self.off_pending = None  # lifted to scoop from the jar and put back
         elif ph == "juice" and d < -150 and not self.juice_said and self.m_amount and self.m_amount >= 20:
             self.juice_said = True  # cup lifted with the juice in it
-            self.say(t, "confirm", "add_in", self.m_amount, f"Сок, {P.g_(self.m_amount)}. Готово, перемешать.")
+            self.say(t, "confirm", "add_in", self.m_amount, f"Сок, {P.g_(self.m_amount)}.")
         elif ph == "juice" and 170 <= d <= 260:
             self.juice_base = new  # the cup with the shot is back on the scale: juice counts from here
         elif ph in ("beans", "cup") and 170 <= d <= 245:
@@ -128,15 +131,13 @@ class EspressoGuide(P.Guide):
             self.beans_off = self.beans_off or self.got_beans
             self.cup, self.cup_level = True, new
             self.measure_reset(t)
-            self.say(t, "confirm", "cup_on", d, f"Чашка. Дальше: сахар, {P.g_(self.sugar)}.")
+            self.say(t, "confirm", "cup_on", d, "Чашка.")
 
     def check_off(self, t):
         if self.off_pending and t - self.off_pending[0] >= 8:
             _, amt = self.off_pending
             self.off_pending, self.beans_off = None, True
-            grind = f" на {self.grind}" if self.grind else ""
-            val = "" if self.dose_said else f", {fmt(amt)} грамма"
-            self.say(t, "confirm", "container_off", -amt, f"Зерно сняли{val}. Смолоть{grind}. Дальше: чашка, сахар {P.g_(self.sugar)}.")
+            self.say(t, "confirm", "container_off", -amt, f"Зерно взвешено, {fmt(amt)} грамма. Смолите зерно.")
 
     def measure_reset(self, t):
         self.m_since = t
@@ -165,24 +166,24 @@ class EspressoGuide(P.Guide):
         step_g, hold = (1.0, 1.0) if ph == "juice" else (0.1, 1.5)
         if self.m_amount is None or abs(amt - self.m_amount) >= step_g:
             self.m_amount, self.m_since = amt, t
-        said = {"beans": self.dose_said, "sugar": self.sugar_said, "juice": self.juice_said}[ph]
-        if said:
-            return
-        hit = abs(amt - target) <= tol and t - self.m_since >= hold
-        idle = t - self.m_since >= 20 and amt >= 0.5 * target
-        if not (hit or idle):
-            return
-        val = f"{fmt(amt)} грамма" if name != "Сок" else P.g_(amt)
         if ph == "beans":
-            self.dose_said = True
-            self.say(t, "confirm", "dose", amt, f"{name}, {val}." + (" По рецепту." if hit else "") + " Дальше: убрать зерно.")
-        elif ph == "sugar":
-            self.sugar_said = True
-            self.say(t, "confirm", "add_in", amt, f"{name}, {val}." + (" По рецепту." if hit else "") +
-                     " Дальше: тара, чашку под машину, старт машины.")
-        else:
+            return  # confirmed when the container comes off
+        if ph == "sugar":
+            # measured = settled: 3 s unchanged near the recipe, or 10 s unchanged off it
+            near = abs(amt - target) <= 0.5
+            if t - self.m_since >= (3 if near else 10) and amt >= 0.5:
+                self.say_sugar(t, amt)
+            return
+        if not self.juice_said and t - self.m_since >= 10:  # poured and left standing
             self.juice_said = True
-            self.say(t, "confirm", "add_in", amt, f"{name}, {val}. Готово, перемешать.")
+            self.say(t, "confirm", "add_in", amt, f"Сок, {P.g_(amt)}.")
+
+    def say_sugar(self, t, amt):
+        if self.sugar_said:
+            return
+        self.sugar_said = True
+        name = "Сахар" if self.sugar else "Добавка"
+        self.say(t, "confirm", "add_in", amt, f"{name}, {fmt(amt)} грамма.")
 
     def feed(self, d):
         kind = d.get("type")
@@ -190,11 +191,11 @@ class EspressoGuide(P.Guide):
             if self.scale_said:
                 return
             self.scale_said = True
-            self.say(d["t"], "conn", None, 0, "Весы на связи. Дальше: взвесить зерно, " + P.g_(self.dose) + ".")
+            self.say(d["t"], "conn", None, 0, self.scale_text())
             return
         if kind == "k2_conn" and d.get("state") == "connected" and not self.k2_said:
             self.k2_said = True
-            self.say(d["t"], "machine", None, 0, "Машина на связи.")
+            self.say(d["t"], "machine", None, 0, "")  # said with the settings: "машина настроена под рецепт"
             return
         if kind == "k2_settings" and self.k2_before is None:
             self.k2_before = d
@@ -203,13 +204,7 @@ class EspressoGuide(P.Guide):
             want, before = d.get("want", {}), self.k2_before or {}
             names = {"temp": "temp_c"}
             same = all(before.get(names.get(k, k)) == v for k, v in want.items())
-            what = settings_text(want)
-            if not d.get("accepted"):
-                text = f"Настройки машины не приняты: {', '.join(d.get('bad', [])) or 'нет ответа'}. Проверь на машине."
-            elif same:
-                text = f"Настройки уже стояли под рецепт: {what}."
-            else:
-                text = f"Настройки машины изменил под рецепт: {what}."
+            text = "Машина настроена под рецепт." if d.get("accepted") else "Машина не приняла настройки, проверь."
             self.k2_text = text
             self.say(d["t"], "machine", None, 0, text)
             return
@@ -218,14 +213,12 @@ class EspressoGuide(P.Guide):
             self.say(d["t"], "machine", None, 0, "Машина пошла.")
             return
         if kind == "k2_stop":
-            self.say(d["t"], "machine", None, d.get("g", 0),
-                     f"Насос стоп, {P.g_(d.get('g', 0))}. Чашку снять на {int(self.yield_g)}.")
+            self.say(d["t"], "machine", None, d.get("g", 0), "Насос стоп.")
             return
         if kind == "w" and d["ms"] > 0 and not self.timer and not self.shot_done:
             self.timer = True
             self.base = d["g"]
-            stop = f"Насос встанет на {int(self.stop_at)}, " if self.stop_at else ""
-            self.say(d["t"], "event", "timer_start", 0, f"Таймер пошёл. {stop}чашку снять на {int(self.yield_g)}.")
+            self.say(d["t"], "event", "timer_start", 0, "Таймер.")
             self.last_ms = d["ms"]
             return
         super().feed(d)
@@ -241,18 +234,11 @@ class EspressoGuide(P.Guide):
     def brew(self, t, g):
         if self.shot_done:
             return
-        if not self.drop and g >= getattr(self, "base", 0) + 0.5:
-            self.drop = True
-            self.say(t, "pour", None, g, f"Первая капля, {P.t_(self.tsec)}.")
-        if g >= 10 and "10" not in self.hit:
-            self.hit.add("10")
-            self.say(t, "pour", None, g, f"10, {P.t_(self.tsec)}.")
         if g >= self.yield_g - 0.5:
             self.shot_done = self.doff_seen = True
             self.advance("target")
             self.expect = ["cup_off"]
-            self.say(t, "pour", None, g, f"{int(self.yield_g)}, {P.t_(self.tsec)}. Снимай чашку. "
-                     f"Дальше: сок, {P.g_(self.juice)}.")
+            self.say(t, "pour", None, g, f"{int(self.yield_g)}, снимай чашку.")
 
 
 def fmt(x):
@@ -354,7 +340,6 @@ def live(a):
     path = Path(a.file) if a.file else None
     if not path:
         print("waiting for a new recording in", a.dir, flush=True)
-        out_now("Система готова. Жду запись.")
     while not path:
         new = [p for p in Path(a.dir).glob("*.jsonl") if p.stat().st_ctime > start - 2]
         if new:
@@ -363,6 +348,7 @@ def live(a):
         time.sleep(0.3)
     print("following", path, flush=True)
     g = EspressoGuide(model(flow, a.dose), a.dose, a.grind, a.stop_at, a.yield_g, a.sugar, a.juice, out=out)
+    g.grind_now = a.grind_now
     with open(path) as f:
         while True:
             pos = f.tell()
@@ -370,17 +356,8 @@ def live(a):
             if not line or not line.endswith("\n"):
                 if quiet[0]:
                     quiet[0] = False
-                    st = []
-                    if g.k2_said:
-                        st.append("машина на связи")
-                    if g.level is not None:
-                        st.append("весы на связи")
-                    out("Система готова" + (", " + " и ".join(st) if st else "") + "." +
-                        (" " + g.k2_text if g.k2_text else "") +
-                        (" Сахар в чашке. Дальше: чашку под машину, тара, старт машины." if g.sugar_said else
-                         f" Чашка на весах. Дальше: сахар, {P.g_(g.sugar)}." if g.cup else
-                         f" Зерно взвешено. Дальше: чашка, сахар {P.g_(g.sugar)}." if g.dose_said else
-                         f" Дальше: взвесить зерно, {P.g_(g.dose)}."))
+                    out("Система на связи." + (" " + g.k2_text if g.k2_text else "") +
+                        (" " + g.scale_text() if g.scale_said and not g.beans_off else ""))
                 f.seek(pos)
                 time.sleep(0.1)
                 continue
@@ -405,6 +382,7 @@ def main():
     lv.add_argument("--yield", dest="yield_g", type=float, default=24.0, help="take the cup off at")
     lv.add_argument("--sugar", type=float, default=5.0)
     lv.add_argument("--juice", type=float, default=125.0)
+    lv.add_argument("--grind-now", help="where the grinder is set now; with --grind: keep it or turn it")
     a = ap.parse_args()
     if a.cmd == "eval":
         evaluate()
