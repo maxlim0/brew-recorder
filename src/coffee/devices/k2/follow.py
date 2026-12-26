@@ -9,6 +9,15 @@ the viewer needs weight data, so it does not show such a file. Lines it writes:
   {"type": "k2_set", "t": ..., "want": {...}, "accepted": true, "bad": []}
   {"type": "k2", "t": ..., "state": "brewing", "temp_c": 86}     on every state change only
   {"type": "k2_stop", "t": ..., "at": 18.0, "g": 18.2, "sent": 1, "ok": true}     --machine-stop-at
+  {"type": "k2_temp", "t": ..., "temp_c": 89}     while brewing, on every change (to learn the heat-up)
+  {"type": "k2_auto", "t": ..., "cmd": "timer_start", "why": "due" | "flow", "due": 32.4}
+
+Scale autopilot (`--machine-auto-scale`, needs --scale): the owner tares the cup before the main pump
+and starts the scale timer on it; this does it instead. Tare 2 s after the machine starts brewing (it
+heats first, nothing drips yet), so pre-infusion drips count in the yield; the timer at the expected
+main pump start: heat-up 4.6 + 1.6 s per degree from the start temperature to the set one (fits five
+shots of 22-26 Dec within about 1 s), then soak and pause. If the scale shows a steady stream earlier
+(+0.8 g in each of two seconds), the timer starts then. Nothing is sent if the scale timer already runs.
 
 The end of `brewing` is the pump stop. The machine does not report its pump phases: pre-infusion,
 pause and main pump are inferred from that end and the settings (the viewer draws them).
@@ -81,6 +90,8 @@ def add_record_args(g) -> None:
                    help="change settings once at the first connection (temp, flow, soak, pause, extraction); needs --yes")
     g.add_argument("--machine-stop-at", metavar="G", type=float,
                    help="stop the pump when the scale reads G grams (coffee still runs after it); needs --scale and --yes")
+    g.add_argument("--machine-auto-scale", action="store_true",
+                   help="tare the cup when the machine starts and start the scale timer at the main pump; needs --scale")
 
 
 def record_opts(a: argparse.Namespace) -> dict:
@@ -92,17 +103,26 @@ def record_opts(a: argparse.Namespace) -> dict:
             raise ValueError("--machine-stop-at needs --scale")
         if not a.yes:
             raise ValueError("--machine-stop-at stops the machine: add --yes")
+    auto = bool(getattr(a, "machine_auto_scale", False))
+    if auto and not a.scale:
+        raise ValueError("--machine-auto-scale needs --scale")
     if a.machine_set is None:
-        return {"want": None, "stop_at": stop_at}
+        return {"want": None, "stop_at": stop_at, "auto_scale": auto}
     want = parse_settings(a.machine_set)
     if not want:
         raise ValueError("--machine-set is empty")
     if not a.yes:
         raise ValueError("--machine-set changes the machine: add --yes")
-    return {"want": want, "stop_at": stop_at}
+    return {"want": want, "stop_at": stop_at, "auto_scale": auto}
 
 
-async def follow(session: Session, want: dict | None = None, stop_at: float | None = None) -> None:
+def main_pump_due(start_c: float, s: dict) -> float:
+    """Seconds from `brewing` to the main pump: heat-up, soak, pause (fit on 22-26 Dec shots)."""
+    return 4.6 + 1.6 * max(0, s["temp_c"] - start_c) + s["soak"] + s["pause"]
+
+
+async def follow(session: Session, want: dict | None = None, stop_at: float | None = None,
+                 auto_scale: bool = False) -> None:
     """Runs until cancelled."""
     write, now, say = session.write, session.t, session.say
     applied = not want
@@ -129,20 +149,22 @@ async def follow(session: Session, want: dict | None = None, stop_at: float | No
                 said = ""
                 write({"type": "k2_conn", "t": now(), "state": "connected"})
                 t, p = await m.settings()
-                write({"type": "k2_settings", "t": now(), **flat(t, p)})
+                current = flat(t, p)
+                write({"type": "k2_settings", "t": now(), **current})
                 say("K2 " + settings_text(flat(t, p)))
                 if not applied:
                     applied = True  # once per recording, also if it fails
                     try:
                         t, p, bad = await m.apply(want, t, p)
                         write({"type": "k2_set", "t": now(), "want": want, "accepted": not bad, "bad": bad})
-                        write({"type": "k2_settings", "t": now(), **flat(t, p)})
+                        current = flat(t, p)
+                        write({"type": "k2_settings", "t": now(), **current})
                         say(f"K2 set {'NOT ACCEPTED: ' + ', '.join(bad) if bad else 'accepted'}: "
                             + settings_text(flat(t, p)))
                     except ValueError as e:
                         write({"type": "k2_set", "t": now(), "want": want, "accepted": False, "bad": [str(e)]})
                         say(f"K2 set refused, nothing sent: {e}")
-                await watch_state(m, session, gone, stop_at)
+                await watch_state(m, session, gone, stop_at, current if auto_scale else None)
         except asyncio.CancelledError:
             raise
         except Exception as e:  # BLE hiccups, silence: log and look again
@@ -174,15 +196,63 @@ async def stop_pump(m: Machine, session: Session, at: float, g: float, brewing) 
     session.say("K2 stopped by weight" if ok else "K2 STOP FAILED: press its button")
 
 
-async def watch_state(m: Machine, session: Session, gone: asyncio.Event, stop_at: float | None = None) -> None:
+async def autopilot(session: Session, start_c: float, settings: dict, brewing) -> None:
+    """Tare after the start, timer at the main pump (or at the main flow if it comes first)."""
+    t0, due = session.t(), main_pump_due(start_c, settings)
+    await asyncio.sleep(2.0)
+    if not brewing() or session.timer_ms > 0:
+        return
+    session.scale_command("tare")
+    session.write({"type": "k2_auto", "t": session.t(), "cmd": "tare"})
+    await asyncio.sleep(1.0)  # the tare lands
+    seen: list[tuple[float, float]] = []
+    flow = asyncio.Event()
+
+    def on_weight(t: float, g: float) -> None:
+        seen.append((t, g))
+        def at(dt: float) -> float | None:
+            near = [x for tt, x in seen if t - dt - 0.15 <= tt <= t - dt + 0.15]
+            return near[0] if near else None
+
+        a1, a2 = at(1.0), at(2.0)
+        peak = max(x for tt, x in seen if tt >= t - 2.0)
+        # a stream: +0.8 g in each of the last two seconds and no higher reading in between (a hand
+        # or a button press is a spike); on 22-26 Dec it never fired before the owner's timer
+        if a1 is not None and a2 is not None and g - a1 >= 0.8 and a1 - a2 >= 0.8 and peak <= g + 0.5 and g < 40:
+            flow.set()
+
+    session.on_weight.append(on_weight)
+    try:
+        left = t0 + due - 0.5 - session.t()  # the owner presses it a moment before the pump
+        try:
+            await asyncio.wait_for(flow.wait(), max(0.0, left))
+            why = "flow"
+        except TimeoutError:
+            why = "due"
+        if brewing() and session.timer_ms == 0:
+            session.scale_command("timer_start")
+            session.write({"type": "k2_auto", "t": session.t(), "cmd": "timer_start", "why": why, "due": round(due, 1)})
+    finally:
+        session.on_weight.remove(on_weight)
+
+
+async def watch_state(m: Machine, session: Session, gone: asyncio.Event, stop_at: float | None = None,
+                      auto: dict | None = None) -> None:
     write, now, say = session.write, session.t, session.say
-    last = {"state": None, "error": "ok", "at": time.monotonic()}
+    last = {"state": None, "error": "ok", "at": time.monotonic(), "temp": None}
+    pilot: asyncio.Task | None = None
 
     def on_reply(r: k.Reply) -> None:
         if r.cmd != k.GET_STATE or not r.fields:
             return
         last["at"] = time.monotonic()
+        nonlocal pilot
         st, err = r.fields["state"], r.fields["error"]
+        if st == "brewing" and last["state"] == "brewing" and r.fields["temp_c"] != last["temp"]:
+            write({"type": "k2_temp", "t": now(), "temp_c": r.fields["temp_c"]})
+        last["temp"] = r.fields["temp_c"]
+        if st != last["state"] and st == "brewing" and auto and (pilot is None or pilot.done()):
+            pilot = asyncio.create_task(autopilot(session, r.fields["temp_c"], auto, lambda: last["state"] == "brewing"))
         if st != last["state"]:
             write({"type": "k2", "t": now(), "state": st, "temp_c": r.fields["temp_c"]})
             say(f"K2 {st} {r.fields['temp_c']} C")
@@ -219,6 +289,8 @@ async def watch_state(m: Machine, session: Session, gone: asyncio.Event, stop_at
             session.on_weight.remove(on_weight)
         if stopping:
             stopping.cancel()
+        if pilot:
+            pilot.cancel()
 
 
 def settings_text(s: dict) -> str:

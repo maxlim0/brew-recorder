@@ -124,6 +124,8 @@ coffee record espresso --machine                        # the machine alone (unt
 - `--machine-stop-at 18` (needs `--scale` and `--yes`) stops the pump when the scale reads 18 g (`k2_stop` line). Coffee keeps
   running after it, so set it below the target yield, and stay near the machine's button. Worked on the K2 Pro on 2026-12-23: standby 1.1 s after the command.
 - `--machine-set` is sent once, on the first connection, and read back (`k2_set` line: accepted or not).
+- `--machine-auto-scale` (needs `--scale`) tares the cup 2 s after the machine starts brewing and starts the scale
+  timer at the expected main pump (heat-up, soak, pause), so nothing is pressed during the shot (`scale_cmd`, `k2_auto` lines).
 - The viewer draws a machine strip above the weight (heat-up, pre-infusion, pause, pump, inferred
   backwards from the end of `brewing`) and a dashed line at the pump stop.
 

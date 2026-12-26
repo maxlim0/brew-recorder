@@ -44,6 +44,8 @@ class Session:
         self.t0 = time.monotonic()
         self.last_live = ""
         self.on_weight: list[Callable[[float, float], None]] = []  # other devices listen to the scale here
+        self.timer_ms = 0  # the scale timer, as last read
+        self.scale_command: Callable[[str], bool] = lambda name: False  # set while a scale is connected
 
     def t(self) -> float:
         return round(time.monotonic() - self.t0, 3)

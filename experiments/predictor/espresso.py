@@ -113,6 +113,9 @@ class EspressoGuide(P.Guide):
             self.juice_said = True  # cup lifted with the juice in it (a full cup weighs over 300)
             self.say(t, "confirm", "add_in", self.m_amount, f"Сок, {P.g_(self.m_amount)}.")
             return
+        if ph == "sugar" and d < -100 and self.m_amount and self.m_amount >= 0.5:
+            self.say_sugar(t, self.m_amount)  # cup lifted or scale carried: the sugar is final
+            return
         if abs(d) > 300:  # the scale lifted or carried
             return
         grind = f" на {self.grind}" if self.grind else ""
@@ -172,11 +175,7 @@ class EspressoGuide(P.Guide):
         if ph == "beans":
             return  # confirmed when the container comes off
         if ph == "sugar":
-            # measured = settled: 5 s unchanged near the recipe, or 10 s unchanged off it
-            near = abs(amt - target) <= 0.5
-            if t - self.m_since >= (5 if near else 10) and amt >= 0.5:
-                self.say_sugar(t, amt)
-            return
+            return  # said when the sugar step is over: tare, cup lifted or the scale carried
         if not self.juice_said and t - self.m_since >= 10:  # poured and left standing
             self.juice_said = True
             self.say(t, "confirm", "add_in", amt, f"Сок, {P.g_(amt)}.")
@@ -207,7 +206,8 @@ class EspressoGuide(P.Guide):
             want, before = d.get("want", {}), self.k2_before or {}
             names = {"temp": "temp_c"}
             same = all(before.get(names.get(k, k)) == v for k, v in want.items())
-            text = "Машина настроена под рецепт." if d.get("accepted") else "Машина не приняла настройки, проверь."
+            text = (f"Машина настроена под рецепт: {settings_text(want)}." if d.get("accepted")
+                    else "Машина не приняла настройки, проверь.")
             self.k2_text = text
             self.say(d["t"], "machine", None, 0, text)
             return

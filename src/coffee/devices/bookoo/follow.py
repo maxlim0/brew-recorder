@@ -19,6 +19,9 @@ timer is started on the scale by hand before the first pour; a timer reset arms 
 again. The beep is the beep volume command with the volume the scale already reports, so nothing
 changes on the scale (docs/protocol-notes.md, "Audible signal"); at volume 0 it is silent.
 
+Other devices may ask for "tare" or "timer_start" (`session.scale_command`, e.g. the K2 with
+--machine-auto-scale); each sent command is written as {"type": "scale_cmd", "t": ..., "cmd": "tare"}.
+
 On firmware V4.0.1+ a keep-awake command is sent every minute, so the scale does not power off in
 the middle of a long session.
 """
@@ -79,6 +82,7 @@ class Scale:
         self.prev_ms: int | None = None
         self.volume: int | None = None
         self.beep_q: asyncio.Queue[float] = asyncio.Queue()
+        self.cmd_q: asyncio.Queue[str] = asyncio.Queue()
         self.fw: int | None = None
 
     def on_packet(self, _, data: bytearray) -> None:
@@ -89,6 +93,7 @@ class Scale:
             self.s.write({"type": "w", "t": t, "ms": msg.ms, "g": msg.grams,
                         "flow": msg.flow, "bat": msg.battery})
             self.volume = msg.beep
+            self.s.timer_ms = msg.ms
             self.s.weight(t, msg.grams)
             if self.prev_ms is not None:
                 for at in self.beeps:  # timer crossed an offset (a reset drops ms to 0 and re-arms)
@@ -140,6 +145,19 @@ async def beeper(c: BleakClient, scale: Scale) -> None:
         scale.s.say(f"beep @ timer {at:g}s")
 
 
+SCALE_COMMANDS = {"tare": [p.CMD_TARE], "timer_start": [p.CMD_TIMER_RESET, p.CMD_TIMER_START]}
+
+
+async def commander(c: BleakClient, scale: Scale) -> None:
+    """Send the tare / timer commands other devices queued (only these two kinds exist)."""
+    while True:
+        name = await scale.cmd_q.get()
+        for cmd in SCALE_COMMANDS[name]:
+            await c.write_gatt_char(p.COMMAND_CHAR_UUID, p.command(cmd), response=True)
+        scale.s.write({"type": "scale_cmd", "t": scale.s.t(), "cmd": name})
+        scale.s.say(f"scale {name} sent")
+
+
 async def follow(session: Session, beeps: list[float], target: str | None, autooff: int, grace: float) -> None:
     """Find the scale, record until it disconnects, repeat; returns when the scale is switched off."""
     scale = Scale(session, beeps)
@@ -169,12 +187,16 @@ async def follow(session: Session, beeps: list[float], target: str | None, autoo
                     await c.write_gatt_char(p.COMMAND_CHAR_UUID, pkt, response=True)
                 ka = asyncio.create_task(keep_awake(c, scale))
                 bp = asyncio.create_task(beeper(c, scale))
+                cm = asyncio.create_task(commander(c, scale))
                 dc = asyncio.create_task(disconnected.wait())
+                session.scale_command = lambda name: name in SCALE_COMMANDS and (scale.cmd_q.put_nowait(name) or True)
                 try:
-                    await asyncio.wait([ka, bp, dc], return_when=asyncio.FIRST_COMPLETED)
+                    await asyncio.wait([ka, bp, cm, dc], return_when=asyncio.FIRST_COMPLETED)
                 finally:
+                    session.scale_command = lambda name: False
                     ka.cancel()
                     bp.cancel()
+                    cm.cancel()
                     dc.cancel()
         except Exception as e:  # BLE hiccups: log and reconnect
             session.say(f"scale BLE error: {e}")
